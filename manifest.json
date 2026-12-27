@@ -2,7 +2,7 @@
   "name": "My Web Maze",
   "short_name": "My Web Maze",
   "description": "Interactive maze generator with customizable size and downloadable options",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4285F4",

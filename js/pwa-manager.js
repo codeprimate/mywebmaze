@@ -42,7 +42,7 @@ class PWAManager {
     registerServiceWorker() {
         if ('serviceWorker' in navigator) {
             const loadHandler = () => {
-                navigator.serviceWorker.register('/sw.js')
+                navigator.serviceWorker.register('sw.js')
                     .then((registration) => {
                         console.log('Service Worker registered successfully:', registration.scope);
                         this.setupUpdateHandler(registration);

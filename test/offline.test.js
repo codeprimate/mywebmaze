@@ -1,0 +1,26 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const worker = read('sw.js');
+const cached = [...worker.match(/STATIC_ASSETS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+
+test('every file the pages load is cached for offline use', () => {
+    ['index.html', 'organic.html'].forEach(page => {
+        const loaded = [...read(page).matchAll(/<(?:script|link|img|a)\b[^>]*?(?:src|href)="([^"#:]+)"/g)].map(m => m[1]);
+        assert.ok(loaded.length > 5);
+        loaded.forEach(file => assert.ok(cached.includes(file), `${page} loads ${file}`));
+    });
+});
+
+test('every cached file exists, since one missing file stops the install', () => {
+    cached.forEach(file => assert.ok(fs.existsSync(path.join(ROOT, file)), file));
+});
+
+test('the app can be served from a subfolder', () => {
+    const sources = ['index.html', 'organic.html', 'manifest.json', 'browserconfig.xml', 'sw.js', 'js/pwa-manager.js'];
+    sources.forEach(file => assert.doesNotMatch(read(file), /["']\/(?!\/)[\w.]*["'/]/, file));
+});

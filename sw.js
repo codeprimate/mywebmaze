@@ -1,33 +1,42 @@
 // Service Worker for My Web Maze - Offline Support
 const CACHE_NAME = 'maze-gen-v1.2.0';
 
-// Resources to cache immediately
+// Resources to cache immediately. Paths are relative to this file, because the
+// app may be served from a subfolder, as on GitHub Pages.
 const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/organic.html',
-  '/css/maze.css',
-  '/css/organic.css',
-  '/js/maze-core.js',
-  '/js/maze-ui.js',
-  '/js/maze-difficulty-scorer.js',
-  '/js/maze-score.js',
-  '/js/run-tracker.js',
-  '/js/mode-switch.js',
-  '/js/organic-maze.js',
-  '/js/hedge-flora.js',
-  '/js/woodcut.js',
-  '/js/hedge-renderer.js',
-  '/js/organic-ui.js',
-  '/lib/rough.js',
-  '/lib/jspdf.umd.min.js',
-  '/assets/favicon.ico',
-  '/assets/fonts/NanumPenScript-Regular.ttf',
-  '/assets/fonts/OFL.txt',
-  '/assets/images/screenshot.png',
-  '/assets/images/mode-classic.svg',
-  '/assets/images/mode-hedge.svg',
-  '/manifest.json'
+  './',
+  'index.html',
+  'organic.html',
+  'css/maze.css',
+  'css/organic.css',
+  'js/maze-core.js',
+  'js/maze-ui.js',
+  'js/maze-difficulty-scorer.js',
+  'js/maze-enhanced.js',
+  'js/maze-optimizer.js',
+  'js/maze-hard-mode.js',
+  'js/maze-path-manager.js',
+  'js/ui-manager.js',
+  'js/event-manager.js',
+  'js/pwa-manager.js',
+  'js/main.js',
+  'js/maze-score.js',
+  'js/run-tracker.js',
+  'js/mode-switch.js',
+  'js/organic-maze.js',
+  'js/hedge-flora.js',
+  'js/woodcut.js',
+  'js/hedge-renderer.js',
+  'js/organic-ui.js',
+  'lib/rough.js',
+  'lib/jspdf.umd.min.js',
+  'assets/favicon.ico',
+  'assets/fonts/NanumPenScript-Regular.ttf',
+  'assets/fonts/OFL.txt',
+  'assets/images/screenshot.png',
+  'assets/images/mode-classic.svg',
+  'assets/images/mode-hedge.svg',
+  'manifest.json'
 ];
 
 // Install event - cache static assets
@@ -124,7 +133,7 @@ self.addEventListener('fetch', (event) => {
             
             // For navigation requests, return the cached index.html
             if (request.mode === 'navigate') {
-              return caches.match('/index.html');
+              return caches.match('index.html');
             }
             
             // For other requests, you might want to return a custom offline page
@@ -152,8 +161,8 @@ self.addEventListener('push', (event) => {
   
   const options = {
     body: event.data ? event.data.text() : 'New maze available!',
-    icon: '/assets/favicon.ico',
-    badge: '/assets/favicon.ico',
+    icon: 'assets/favicon.ico',
+    badge: 'assets/favicon.ico',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),
@@ -173,7 +182,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   
   event.waitUntil(
-    clients.openWindow('/')
+    clients.openWindow('./')
   );
 });
 
