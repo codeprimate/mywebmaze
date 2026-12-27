@@ -9,6 +9,7 @@ My Web Maze generates perfect mazes with a hand-drawn aesthetic. Users can custo
 ## Features
 
 - Generate random mazes with customizable seeds
+- Switch between classic grid mazes and illustrated hedge mazes
 - Resize maze dimensions by dragging the bottom-right corner
 - Adjust cell size using the mouse wheel or pinch gesture
 - Trace the path from entrance to exit

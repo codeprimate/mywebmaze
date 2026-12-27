@@ -12,6 +12,9 @@
  * Depends on MazeApp core module for maze generation and PathManager for solving.
  */
 const MazeUI = (function() {
+    const PRESETS = ['easy', 'medium', 'hard'];
+    const DEFAULT_PRESET = 'medium';
+
     // Module state
     let _initialized = false;        // Whether module has been initialized
     let _maze = null;                // Current maze instance
@@ -538,6 +541,25 @@ const MazeUI = (function() {
             return seedPart ? parseInt(seedPart, 10) : null;
         },
         
+        /** Difficulty named in the URL hash (#seed?preset=name), or medium. */
+        getPresetFromHash() {
+            const preset = new URLSearchParams(window.location.hash.split('?')[1]).get('preset');
+            return PRESETS.includes(preset) ? preset : DEFAULT_PRESET;
+        },
+
+        /** Keeps the difficulty in the URL, so reload and the mode switch preserve it. */
+        savePresetToHash(preset) {
+            const params = new URLSearchParams(window.location.hash.split('?')[1]);
+            params.set('preset', preset);
+            // Replacing the state fires no hashchange, so the maze is built only once
+            window.history.replaceState(null, '', `#${document.getElementById('seed').value}?${params}`);
+        },
+
+        showActivePreset(preset) {
+            document.querySelectorAll('.preset-btn').forEach(button =>
+                button.classList.toggle('active', button.dataset.preset === preset));
+        },
+
         /**
          * Generates a random seed value for maze generation.
          * 
@@ -1259,9 +1281,8 @@ const MazeUI = (function() {
                 button.addEventListener('click', () => {
                     const preset = button.getAttribute('data-preset');
                     
-                    // Update active button state
-                    presetButtons.forEach(btn => btn.classList.remove('active'));
-                    button.classList.add('active');
+                    this.showActivePreset(preset);
+                    this.savePresetToHash(preset);
                     
                     // Calculate new dimensions with preset
                     const { width, height, cellSize } = calculateOptimalDimensions(preset);
@@ -1478,7 +1499,9 @@ const MazeUI = (function() {
             const cellSizeInput = _uiManager ? _uiManager.getElement('cellSize') : document.getElementById('cellSize');
             
             // Calculate optimal dimensions for the current viewport size
-            const { width, height, cellSize } = calculateOptimalDimensions('medium');
+            const initialPreset = MazeController.getPresetFromHash();
+            MazeController.showActivePreset(initialPreset);
+            const { width, height, cellSize } = calculateOptimalDimensions(initialPreset);
 
             if (widthInput && heightInput && cellSizeInput) {
                 // Update input values with optimal dimensions

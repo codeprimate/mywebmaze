@@ -1510,15 +1510,7 @@ class PathManager {
             return;
         }
         
-        // Calculate elapsed time
-        const currentTime = new Date();
-        const elapsedMs = currentTime - this.maze.userActivity.startTime;
-        const elapsedSeconds = Math.floor(elapsedMs / 1000);
-        
-        // Format as MM:SS
-        const minutes = Math.floor(elapsedSeconds / 60);
-        const seconds = elapsedSeconds % 60;
-        const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        const formattedTime = MazeScore.formatTime(Date.now() - this.maze.userActivity.startTime);
         
         // Update timer display
         const timerElement = document.getElementById('maze-timer');
@@ -1550,17 +1542,8 @@ class PathManager {
         // Calculate score to get optimal time
         const scoreResult = this.calculateScore();
         
-        // Format actual time for display (MM:SS)
-        const totalSeconds = Math.floor(this.maze.userActivity.duration / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        
-        // Format optimal time for display (MM:SS)
-        const optimalTotalSeconds = Math.floor(scoreResult.optimalTime / 1000);
-        const optimalMinutes = Math.floor(optimalTotalSeconds / 60);
-        const optimalSeconds = optimalTotalSeconds % 60;
-        const formattedOptimalTime = `${optimalMinutes.toString().padStart(2, '0')}:${optimalSeconds.toString().padStart(2, '0')}`;
+        const formattedTime = MazeScore.formatTime(this.maze.userActivity.duration);
+        const formattedOptimalTime = MazeScore.formatTime(scoreResult.optimalTime);
         
         // Update UI with completion statistics
         if (completionTimeElement) {
@@ -1602,27 +1585,7 @@ class PathManager {
         const stars = document.querySelectorAll('.star:not(.hard-mode-star)');
         const hardModeStar = document.querySelector('.hard-mode-star');
         
-        // Calculate stars based on path efficiency
-        let starsToFill;
-        if (efficiencyRatio <= 1.0) {
-            // Better than or equal to optimal: instant 5 stars
-            starsToFill = 5;
-        } else if (efficiencyRatio <= 1.1) {
-            // Up to 10% over optimal: 4 stars
-            starsToFill = 4;
-        } else if (efficiencyRatio <= 1.25) {
-            // Up to 25% over optimal: 3 stars
-            starsToFill = 3;
-        } else if (efficiencyRatio <= 1.5) {
-            // Up to 50% over optimal: 2 stars
-            starsToFill = 2;
-        } else if (efficiencyRatio <= 2.0) {
-            // Up to 100% over optimal: 1 star
-            starsToFill = 1;
-        } else {
-            // More than 100% over optimal: 0 stars
-            starsToFill = 0;
-        }
+        const starsToFill = MazeScore.starsFor(efficiencyRatio);
         
         // Animation timing setup
         let delay = 0;
@@ -1679,7 +1642,6 @@ class PathManager {
         const EFFICIENCY_MAX = 60;        // Max points for path efficiency
         const TIME_MAX = 40;              // Max points for time efficiency
         const TOTAL_MAX = 100;            // Maximum possible score
-        const MS_PER_CELL = 400;          // Expected milliseconds per cell
         const EFFICIENCY_THRESHOLD = 1.5; // Threshold for 3-star scoring (1.5 == 50% over optimal)
         
         // Validate required data
@@ -1712,7 +1674,7 @@ class PathManager {
         }
         
         // 2. Time efficiency score (0-40 points)
-        const expectedTime = activity.optimalPathLength * MS_PER_CELL;
+        const expectedTime = MazeScore.goalTime(activity.optimalPathLength);
         const timeRatio = Math.min(1, expectedTime / activity.duration);
         const timeScore = Math.round(timeRatio * TIME_MAX);
         

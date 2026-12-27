@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Woodcut hedge mazes with curving paths, ivy and roses">
+    <title>My Web Maze: Hedge Maze</title>
+    <link rel="icon" href="assets/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="css/maze.css">
+    <link rel="stylesheet" href="css/organic.css">
+</head>
+<body>
+    <header>
+        <div class="content-wrapper">
+            <div class="seed-input">
+                <label class="seed-label" for="seed">Hedge Maze #</label>
+                <input type="number" id="seed" min="0" step="1">
+                <button id="generateBtn" title="New maze" aria-label="New maze">
+                    <svg class="reload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="maze-options">
+                <nav class="mode-switch" aria-label="Maze style">
+                    <a href="index.html" title="Classic mazes"><img src="assets/images/mode-classic.svg" alt="" width="26" height="26"><span>Classic</span></a>
+                    <a href="organic.html" aria-current="page" title="Hedge mazes"><img src="assets/images/mode-hedge.svg" alt="" width="26" height="26"><span>Hedge</span></a>
+                </nav>
+                <div class="preset-buttons">
+                    <button class="preset-btn" data-preset="easy">Easy</button>
+                    <button class="preset-btn" data-preset="medium">Medium</button>
+                    <button class="preset-btn" data-preset="hard">Hard</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main>
+        <section id="hedge-maze" class="hedge-maze">
+            <img id="hedge-art" alt="Hedge maze, with a sun at the entrance and a moon at the exit" draggable="false">
+            <svg id="hedge-route" aria-hidden="true"></svg>
+        </section>
+        <div class="tracker-slot">
+            <div id="maze-activity-tracker">
+                <div class="solving-view">
+                    <span id="maze-status"></span>
+                    <span id="maze-timer" aria-label="Time">00:00</span>
+                    <button id="resetPathBtn" title="Start over" aria-label="Start over">
+                        <svg class="reload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="results-view">
+                    <div id="maze-stats-section">
+                        <div class="star-rating" aria-hidden="true">
+                            <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+                        </div>
+                        <div class="maze-stat">
+                            <span class="stat-label">Time:</span>
+                            <span id="maze-completion-time"><span id="run-goal-time" class="optimal-value"></span> <span id="run-time" class="actual-value"></span></span>
+                        </div>
+                        <div class="maze-stat">
+                            <span class="stat-label">Path Length:</span>
+                            <span id="maze-path-length"><span id="run-best-path" class="optimal-value"></span> <span id="run-path" class="actual-value"></span></span>
+                        </div>
+                    </div>
+                    <div class="results-actions">
+                        <button id="tryAgainBtn">Try again</button>
+                        <button id="newMazeBtn">New maze</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p id="hedge-status" class="hedge-status" role="status"></p>
+        <section class="controls" role="toolbar" aria-label="Maze controls">
+            <button id="solutionBtn" aria-pressed="false">Show solution</button>
+            <button id="downloadBtn">Save SVG</button>
+            <button id="downloadPngBtn">Save PNG</button>
+        </section>
+    </main>
+
+    <script src="js/organic-maze.js"></script>
+    <script src="js/hedge-flora.js"></script>
+    <script src="js/woodcut.js"></script>
+    <script src="js/hedge-renderer.js"></script>
+    <script src="js/mode-switch.js"></script>
+    <script src="js/maze-score.js"></script>
+    <script src="js/run-tracker.js"></script>
+    <script src="js/organic-ui.js"></script>
+</body>
+</html>

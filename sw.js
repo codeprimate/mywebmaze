@@ -5,16 +5,28 @@ const CACHE_NAME = 'maze-gen-v1.1.7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
+  '/organic.html',
   '/css/maze.css',
+  '/css/organic.css',
   '/js/maze-core.js',
   '/js/maze-ui.js',
   '/js/maze-difficulty-scorer.js',
+  '/js/maze-score.js',
+  '/js/run-tracker.js',
+  '/js/mode-switch.js',
+  '/js/organic-maze.js',
+  '/js/hedge-flora.js',
+  '/js/woodcut.js',
+  '/js/hedge-renderer.js',
+  '/js/organic-ui.js',
   '/lib/rough.js',
   '/lib/jspdf.umd.min.js',
   '/assets/favicon.ico',
   '/assets/fonts/NanumPenScript-Regular.ttf',
   '/assets/fonts/OFL.txt',
   '/assets/images/screenshot.png',
+  '/assets/images/mode-classic.svg',
+  '/assets/images/mode-hedge.svg',
   '/manifest.json'
 ];
 

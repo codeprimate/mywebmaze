@@ -972,6 +972,73 @@ input:focus + .slider {
   transform: scale(1.05);
 }
 
+/* Maze style and difficulty share one row */
+.maze-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+}
+
+/* Maze style switch: one outlined box, with the current half inked in.
+   Maze size is worked out from the header's height, so the negative margin
+   keeps this box from making its row taller. */
+.mode-switch {
+  display: flex;
+  box-sizing: border-box;
+  height: 38px;
+  margin: -10px 0;
+  border: 2px solid var(--color-text);
+  border-radius: 10px 14px 9px 13px;
+  overflow: hidden;
+  transform: rotate(-0.4deg);
+}
+
+.mode-switch a {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0 var(--spacing-md) 0 var(--spacing-sm);
+  color: var(--color-text);
+  font-size: 1.2rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.mode-switch a:not([aria-current]):hover {
+  background-color: rgba(0, 0, 0, 0.08);
+  text-decoration: underline;
+}
+
+.mode-switch a[aria-current] {
+  background-color: var(--color-text);
+  color: var(--color-paper);
+  cursor: default;
+}
+
+.mode-switch a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.mode-switch img {
+  display: block;
+}
+
+/* Phones show the two pictures only. Screen readers still get the names. */
+@media (max-width: 480px) {
+  .mode-switch a {
+    position: relative;
+    padding: 0 7px;
+  }
+
+  .mode-switch span {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 /* Hard mode toggle */
 .hard-mode-toggle {
   display: flex;

@@ -45,6 +45,8 @@ flowchart TD
 ](06_interactive_path_navigator_.md)
 7. [Application Core & Dependency Loader
 ](07_application_core___dependency_loader_.md)
+8. [Hedge Maze
+](08_hedge_maze_.md)
 
 
 ---
