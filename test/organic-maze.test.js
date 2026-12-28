@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const Organic = require('../js/organic-maze.js');
 
 const SEEDS = [0, 1, 7, 42, 999999];
-const SPACINGS = [26, 34, 46]; // The page's presets
+const SPACINGS = [42, 50, 60]; // The page's presets
 const EPSILON = 1e-6;
 
 const mazes = SEEDS.flatMap(seed => SPACINGS.map(spacing => Organic.generate({ seed, spacing })));
@@ -16,6 +16,15 @@ function toSegment(point, { p, q }) {
     const k = Math.min(1, Math.max(0, t));
     return Math.hypot(point.x - p.x - k * dx, point.y - p.y - k * dy);
 }
+
+test('a maze fits any sheet at the spacing chosen for it', () => {
+    const phone = { width: 377, height: 581 }, sideways = { width: 820, height: 160 }, huge = { width: 3800, height: 1900 };
+    assert.equal(Organic.fitSpacing(phone, 42), 42);
+    [phone, sideways, huge].forEach(sheet => SPACINGS.forEach(wanted => {
+        const { cells } = Organic.generate({ ...sheet, seed: 3, spacing: Organic.fitSpacing(sheet, wanted) });
+        assert.ok(cells.length > 10 && cells.length < 1200, `${cells.length} cells on ${sheet.width}x${sheet.height}`);
+    }));
+});
 
 test('the same seed gives the same maze', () => {
     const options = { seed: 5, spacing: 50 };

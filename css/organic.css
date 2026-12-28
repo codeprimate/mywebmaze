@@ -1,10 +1,11 @@
 /* Hedge Maze page. Shared styles come from maze.css. */
 .hedge-maze {
   position: relative;
-  /* The whole maze, and the timer, must be visible on page load */
-  --timer: 76px;
-  --room: calc(100vh - var(--above, 160px) - var(--timer));
-  max-width: min(900px, calc(var(--room) * var(--aspect, 1.33)));
+  /* The whole maze must be visible on page load, with the timer and buttons below it */
+  --below: 164px;
+  --least: 160px;
+  --room: max(var(--least), calc(100vh - var(--above, 160px) - var(--below)));
+  max-width: calc(var(--room) * var(--aspect, 1.33));
   aspect-ratio: var(--aspect, 1.33);
   margin: var(--spacing-sm) auto;
   cursor: crosshair;
@@ -14,8 +15,15 @@
 /* Phones: the height left while the browser's own bars are showing */
 @supports (height: 100svh) {
   .hedge-maze {
-    --room: calc(100svh - var(--above, 160px) - var(--timer));
+    --room: max(var(--least), calc(100svh - var(--above, 160px) - var(--below)));
   }
+}
+
+/* Takes all the room there is, to find the size of the next maze */
+.hedge-maze.is-measuring {
+  max-width: none;
+  height: var(--room);
+  aspect-ratio: auto;
 }
 
 .hedge-maze img,

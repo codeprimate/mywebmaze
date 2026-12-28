@@ -3,29 +3,28 @@
  * Depends on OrganicMaze, HedgeFlora, Woodcut, HedgeRenderer, Bee and RunTracker.
  */
 document.addEventListener('DOMContentLoaded', () => {
-    const PRESET_SPACING = { easy: 46, medium: 34, hard: 26 };
+    // In screen pixels. Every plant scales with it, so small values hide the detail
+    const PRESET_SPACING = { easy: 60, medium: 50, hard: 42 };
     const DEFAULT_PRESET = 'medium';
     const MAX_SEED = 1000000;
-    // Fixed drawing sizes, scaled to fit, so a seed gives the same maze in any window
-    const WIDE_SHEET = { width: 900, height: 675 };
-    const TALL_SHEET = { width: 400, height: 500 }; // For phones
-    const TALL_SHEET_BELOW = 520;
     const MAX_DRAG_HOPS = 3;     // Fast drags may skip cells, but not solve the maze
     const MIN_KEY_ALIGNMENT = 0.35;
     const PNG_SCALE = 2;
     const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
     const DOWNLOAD_LIFETIME_MS = 10 * 60 * 1000;
-    const BEE_SIZE = 0.25;           // Half its wingspan, in spacings
+    const BEE_REACH = 19;            // Half its wingspan, in screen pixels at every difficulty
+    const BEE_LIMITS = [0.28, 0.46]; // Of that reach, in spacings, for unusually wide or narrow paths
     const BLOOM_WAKE_MS = 45;        // Between flowers opening behind the bee
     const BLOOM_WAKE_LIMIT_MS = 450;
     const FOLD_MS = 200;
+    const FONT_WAIT_MS = 1500;
     const SOLUTION_WIDTH = 0.42;     // Of the path's half width
     const SOLUTION_DASH = [1, 2.2];  // In line widths
     const KEY_DIRECTIONS = {
         ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
         ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
     };
-    const START_MESSAGE = 'Guide the bee from the sun to the moon. Drag it, or use the arrow keys. Blue flowers open along its trail.';
+    const START_MESSAGE = 'Guide the bee to the moon. Drag it, or use the arrow keys.';
     const READY_MESSAGE = 'Sun to moon';
     const FINISH_MESSAGE = 'You found the way out!';
     const UNRATED_MESSAGE = 'You found the way out! Runs that show the solution earn no stars.';
@@ -66,8 +65,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function build() {
         const { seed, preset } = readHash();
-        const sheet = window.innerWidth < TALL_SHEET_BELOW ? TALL_SHEET : WIDE_SHEET;
-        maze = OrganicMaze.generate({ ...sheet, seed, spacing: PRESET_SPACING[preset] });
+        // First, because its width decides how tall the header is
+        seedInput.value = seed;
+        seedInput.style.width = `calc(${String(seed).length}ch + 1em)`;
+        const sheet = measureRoom();
+        maze = OrganicMaze.generate({ ...sheet, seed, spacing: OrganicMaze.fitSpacing(sheet, PRESET_SPACING[preset]) });
         board.style.setProperty('--aspect', sheet.width / sheet.height);
         flora = HedgeFlora.grow(maze);
         artwork = new Blob([HedgeRenderer.toSvg(maze, flora)], { type: 'image/svg+xml' });
@@ -77,8 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
         bloomLayer.replaceChildren();
         blooms.clear();
         [routeLayer, beeLayer].forEach(layer => layer.setAttribute('viewBox', `0 0 ${maze.width} ${maze.height}`));
-        seedInput.value = seed;
-        seedInput.style.width = `calc(${String(seed).length}ch + 1em)`;
         presetButtons.forEach(b => {
             const isActive = b.dataset.preset === preset;
             b.classList.toggle('active', isActive);
@@ -94,6 +94,15 @@ document.addEventListener('DOMContentLoaded', () => {
         board.style.setProperty('--above', `${top}px`);
     }
 
+    /** Size of the largest maze that fits on the screen, as the classic mode does. */
+    function measureRoom() {
+        measureHeader();
+        board.classList.add('is-measuring');
+        const sheet = { width: board.clientWidth, height: board.clientHeight };
+        board.classList.remove('is-measuring');
+        return sheet;
+    }
+
     function restart() {
         route = [maze.entrance];
         visited = new Set(route);
@@ -101,8 +110,9 @@ document.addEventListener('DOMContentLoaded', () => {
         tracker.reset();
         status.textContent = START_MESSAGE;
         const trail = OrganicMaze.routePoints(maze, route);
+        const beeReach = Math.min(Math.max(BEE_REACH, BEE_LIMITS[0] * maze.spacing), BEE_LIMITS[1] * maze.spacing);
         drawBlooms(trail[0]);
-        bee.settle(trail, maze, BEE_SIZE * maze.spacing / HedgeRenderer.PLANT_UNITS);
+        bee.settle(trail, maze, beeReach / HedgeRenderer.PLANT_UNITS);
         drawSolution();
     }
 
@@ -248,5 +258,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Pin a random first maze to the URL so that reload and sharing keep it
     const { seed, preset } = readHash();
     window.history.replaceState(null, '', `#${seed}?preset=${preset}`);
-    build();
+    seedInput.value = seed;
+    // The font sets the header's height, and so the size of the maze. A seed must not vary with its timing
+    const fontLoaded = document.fonts.load(getComputedStyle(seedInput).font).catch(() => {});
+    Promise.race([fontLoaded, new Promise(done => setTimeout(done, FONT_WAIT_MS))]).then(build);
 });

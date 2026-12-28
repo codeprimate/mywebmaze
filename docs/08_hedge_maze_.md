@@ -53,11 +53,13 @@ The player is a bee, and the buds it passes open into blue flowers. Blue means t
 | Scoring rules in `js/maze-score.js` | Both modes rate a path the same way | Each mode has its own timer display. `js/run-tracker.js` runs this one |
 | Results open over the maze | Stars are always on screen, and nothing moves | The card hides the lower part of the finished maze |
 | Rectangular outline, no rooms | Denser and more maze-like | |
-| Whole maze is visible on page load | A core rule for both modes, so home screen apps render correctly. The mode switch adds no header height, and the hedge scales to the room below the header | Hedge mazes are small on short, wide screens |
+| Whole maze is visible on page load | A core rule for both modes, so home screen apps render correctly. The mode switch adds no header height, and the hedge scales to the room below the header | The timer and buttons take 164px below the maze |
 | Mode switch is two links | Works without scripts, with the back button and in new tabs. `js/mode-switch.js` adds the seed and difficulty | Switching reloads the page, and a seed draws an unrelated maze in each mode |
 | Renderer returns a string | The page, downloads and tests share one output | Files are 1 to 2 MB |
 | Page shows the art as one image | On hard, painting took over 4 s as page elements and about 0.3 s as an image | Printed plants cannot be animated. Blooms and the bee are layers on top |
-| Two fixed drawing sizes, scaled to fit | A seed gives the same maze in any window | Phones use a taller sheet, so their mazes differ from desktop ones |
+| Sheet takes the shape of the window, as in the classic mode | The maze fills the screen, and spacing is in screen pixels | A seed gives different mazes in windows of different shapes |
+| Spacing drops only from 60 to 42 between easy and hard | Every plant scales with it, and detail is lost below about 40 | Hard mazes on phones hold about 115 cells |
+| Bee has one size on screen | It must be easy to find on hard | |
 
 ## Tests
 

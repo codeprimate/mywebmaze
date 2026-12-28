@@ -32,6 +32,8 @@ const OrganicMaze = (function() {
     const DEAD_END_SWAY = 0.3;      // Sideways curl at a dead end
     const VERTEX_MERGE = 0.04;
 
+    const MOST_CELLS = 1100;        // Used by `fitSpacing`, as is the next
+    const LEAST_ACROSS = 6;         // Spacings across the short side of a sheet
     const CELL_AREA = 0.8;          // Mean cell area, in spacing^2
     const CANDIDATES_PER_SITE = 12;
     const RELAX_STEPS = 4;          // More steps drift towards a honeycomb
@@ -473,8 +475,17 @@ const OrganicMaze = (function() {
         return cell ? cell.id : null;
     }
 
+    /**
+     * The spacing nearest to the one wanted that suits a sheet: small enough to
+     * hold a maze, and large enough that a huge screen does not draw for seconds.
+     */
+    function fitSpacing({ width, height }, wanted) {
+        const least = Math.sqrt(width * height / (CELL_AREA * MOST_CELLS));
+        return Math.min(Math.max(wanted, least), Math.min(width, height) / LEAST_ACROSS);
+    }
+
     return {
-        DEFAULTS, OUTSIDE, generate, createRng, findRoute, routePoints, gateLink, gateEnd,
+        DEFAULTS, OUTSIDE, generate, fitSpacing, createRng, findRoute, routePoints, gateLink, gateEnd,
         cellAt, outlinePoints, GATE_RADIUS, insideConvex, polygonEdges, distance, along, midpoint
     };
 })();
