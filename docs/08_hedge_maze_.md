@@ -54,6 +54,7 @@ The page is one sheet of paper, and the maze is a woodcut printed on it. The loo
 - **Room.** The header and footer have fixed heights. The maze takes all the rest, and nothing can move or resize it.
 - **Controls** are woodcut icons over words (`assets/images/icons/`). Nothing is underlined or boxed. A chosen item is red, upright and in full colour, and the rest are small, sloped and pale. The lantern is lit while the solution shows.
 - **Results** print in the footer. Five buds stand for the rating, and one opens for each flower earned.
+- **Offline.** The page loads `js/pwa-manager.js`, as the classic page does. A first visit to either page caches both.
 
 ## Decisions
 

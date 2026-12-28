@@ -16,6 +16,10 @@ test('every file the pages load is cached for offline use', () => {
     });
 });
 
+test('a first visit to either page installs offline support', () => {
+    ['index.html', 'organic.html'].forEach(page => assert.match(read(page), /<script src="js\/pwa-manager\.js">/, page));
+});
+
 test('every file the stylesheets load is cached for offline use', () => {
     ['css/maze.css', 'css/organic.css'].forEach(sheet => {
         const loaded = [...read(sheet).matchAll(/url\(["']?(?!data:|#)([^"')]+)/g)].map(m => path.posix.join('css', m[1]));
