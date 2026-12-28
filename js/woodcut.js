@@ -8,8 +8,7 @@ const Woodcut = (function() {
     // Muted pigments. Lists hold tints that are dealt out in turn.
     const COLORS = {
         ink: '#1b1914',
-        ground: '#1c2a20',                                   // Shade between the leaves
-        path: '#f2e6c9',
+        cream: '#f2e6c9',                                    // Glints, and the edge of a drawn route
         stem: '#c39a62',
         underLeaf: '#34543a',
         underVein: '#7f9d70',
@@ -158,7 +157,7 @@ const Woodcut = (function() {
     const holly = ([leaf, berry]) => ring(3, 0, shape('M0 0Q-12 -14 -30 -20Q-20 -32 -36 -46Q-22 -54 -27 -72Q-10 -76 0 -100Q10 -76 27 -72Q22 -54 36 -46Q20 -32 30 -20Q12 -14 0 0Z', leaf)
         + cuts(wedge(0, -14, 0, -90, 6), ...[-1, 1].flatMap(s => [wedge(0, -34, s * 24, -45, 4), wedge(0, -56, s * 18, -68, 4)]),
             wedge(6, -26, 18, -26, 3.5)))
-        + ring(3, 60, `<g transform="translate(0 -19)">${shape('M-17 0A17 17 0 1 0 17 0A17 17 0 1 0 -17 0Z', berry)}${cuts(wedge(9, -8, 6, 10, 6, -4))}${disc(3.5, COLORS.path, -5, -6)}</g>`);
+        + ring(3, 60, `<g transform="translate(0 -19)">${shape('M-17 0A17 17 0 1 0 17 0A17 17 0 1 0 -17 0Z', berry)}${cuts(wedge(9, -8, 6, 10, 6, -4))}${disc(3.5, COLORS.cream, -5, -6)}</g>`);
 
     /** kind -> drawings, one for each tint */
     const FLOWERS = Object.fromEntries(Object.entries({ briar, rose, daisy, lily, holly })

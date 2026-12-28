@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const PNG_SCALE = 2;
     const DOWNLOAD_LIFETIME_MS = 10 * 60 * 1000;
     const ROUTE_COLOR = '#b3261e';
-    const ROUTE_CASING = Woodcut.COLORS.path;
+    const ROUTE_CASING = Woodcut.COLORS.cream;
     const SOLUTION_DASH = '1 2.2';   // In line widths
     const KEY_DIRECTIONS = {
         ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },

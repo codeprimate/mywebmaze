@@ -15,6 +15,13 @@ const HedgeFlora = (function() {
 
     // Lengths below are fractions of the maze's `spacing`
     const HEDGE_BORDER = 0.36;      // Hedge outside the outermost cells
+    const BORDER_WAVE = 0.05;       // How far the border vine sways
+    const BORDER_WAVELENGTH = 2;
+    const CORNER_ROSE = 0.36;
+    const RIM_WAVE = 0.1;           // The outermost walls bow outwards by up to twice this
+    const RIM_WAVELENGTH = 1.7;     // Differs from the border, so the two vines weave
+    const RIM_FADE = 0.4;           // Vines this far inside the rim stay where they are
+    const RIM_STEP = 0.12;
     const LEAF_OVERHANG = 0.05;     // How far plants may lean over a path
     const LEAF_STEP = 0.29;         // Gap between leaf stalks along a vine
     const LEAF_LENGTH = 0.46;
@@ -32,8 +39,8 @@ const HedgeFlora = (function() {
 
     const MAX_TURN = Math.PI * 0.42;    // Sharper turns end the vine
     const VINE_SMOOTHING_STEPS = 5;
+    const STEPS_PER_WAVE = 12;
     const CORNER_REACHES = [0.5, 0.25, 0.1]; // Share of each side that is rounded, roundest first
-    const MIN_VINE_POINTS = 3;
     const TENDRIL_CHANCE = 0.3;
     const VINE_FLOWER_CHANCE = 0.045;
     const FLOWER_KINDS = ['rose', 'rose', 'briar', 'briar', 'daisy', 'lily', 'holly'];
@@ -155,6 +162,42 @@ const HedgeFlora = (function() {
         return [...result, points[points.length - 1]];
     }
 
+    /**
+     * Bow vines along the straight outer edge of the maze outwards, away from
+     * the paths. The push depends only on position, so joined vines stay joined.
+     */
+    function swayRim(points, maze) {
+        const { spacing } = maze;
+        const [topLeft, , bottomRight] = Organic.outlinePoints(maze);
+        const push = (inset, position) => Math.max(0, 1 - inset / (RIM_FADE * spacing))
+            * (1 + Math.sin(position / (RIM_WAVELENGTH * spacing) * Math.PI * 2)) * RIM_WAVE * spacing;
+        const dense = points.slice(1).flatMap((p, i) => {
+            const from = points[i], length = distance(from, p);
+            const steps = Math.max(1, Math.ceil(length / (RIM_STEP * spacing)));
+            return Array.from({ length: steps }, (_, k) => along(from, heading(angleOf(from, p)), length * (k + 1) / steps));
+        });
+        return [points[0], ...dense].map(({ x, y }) => ({
+            x: x - push(x - topLeft.x, y) + push(bottomRight.x - x, y),
+            y: y - push(y - topLeft.y, x) + push(bottomRight.y - y, x)
+        }));
+    }
+
+    /** A closed, swaying vine around the outline. It meets every corner exactly. */
+    function borderVine(outline, spacing) {
+        const points = outline.flatMap((corner, i) => {
+            const next = outline[(i + 1) % outline.length];
+            const length = distance(corner, next);
+            const waves = Math.max(1, Math.round(length / (BORDER_WAVELENGTH * spacing)));
+            const angle = angleOf(corner, next);
+            const steps = waves * STEPS_PER_WAVE;
+            return Array.from({ length: steps }, (_, k) => {
+                const sway = Math.sin(k / STEPS_PER_WAVE * Math.PI * 2) * BORDER_WAVE * spacing;
+                return along(along(corner, heading(angle), length * k / steps), heading(angle + Math.PI / 2), sway);
+            });
+        });
+        return [...points, points[0]];
+    }
+
     /** Points at even gaps along a polyline, each with its direction. */
     function stations(points, gap) {
         const result = [];
@@ -202,7 +245,7 @@ const HedgeFlora = (function() {
 
     /**
      * @param {Object} maze - Result of OrganicMaze.generate
-     * @returns {Object} { outline, foliage[layer][], vines[], leaves[], tendrils[], flowers[] }
+     * @returns {Object} { border[], corners[], foliage[layer][], vines[], leaves[], tendrils[], flowers[] }
      *   Every plant has x, y and an angle; sizes are in px
      */
     function grow(maze) {
@@ -212,13 +255,19 @@ const HedgeFlora = (function() {
         const floorDistance = createFloorDistance(maze);
         const overhang = px(LEAF_OVERHANG);
 
-        // Discs already filled, starting with the gates
+        const outline = Organic.outlinePoints(maze, px(HEDGE_BORDER));
+        const border = borderVine(outline, maze.spacing);
+
+        const corners = outline.map(p => ({ ...p, radius: px(CORNER_ROSE) }));
+        // Discs already filled, starting with the gates and corner roses
         const taken = [maze.entrance, maze.exit]
-            .map(id => ({ ...Organic.gateEnd(maze, id), radius: px(Organic.GATE_RADIUS) }));
+            .map(id => ({ ...Organic.gateEnd(maze, id), radius: px(Organic.GATE_RADIUS) }))
+            .concat(corners);
+        const toSheetEdge = p => Math.min(p.x, p.y, maze.width - p.x, maze.height - p.y);
         /** Largest radius that fits at a point, up to `limit`. */
         const roomAt = (point, limit, crowding = 1) => taken.reduce(
             (min, disc) => Math.min(min, distance(disc, point) - disc.radius * crowding),
-            Math.min(limit, floorDistance(point).gap + overhang)
+            Math.min(limit, floorDistance(point).gap + overhang, toSheetEdge(point))
         );
 
         const flowers = [];
@@ -243,14 +292,14 @@ const HedgeFlora = (function() {
             return false;
         };
 
+        // Every wall gets a vine, however short: a bare wall would look like a way through
         const vines = walkVines(maze.walls, rng)
-            .filter(v => v.points.length >= MIN_VINE_POINTS || v.isLoose)
-            .map(v => ({ points: smooth(v.points, floorDistance), isLoose: v.isLoose }));
+            .map(v => ({ points: swayRim(smooth(v.points, floorDistance), maze), isLoose: v.isLoose }));
 
         // Flowers first, largest spots first, so that leaves fill in around them
         maze.cells.filter(c => !c.isOpen).forEach(c => plant(c.center, px(FLOWER_MAX)));
         vines.filter(v => v.isLoose).forEach(v => plant(v.points[v.points.length - 1], px(FLOWER_MAX)));
-        const spots = vines.map(v => stations(v.points, px(LEAF_STEP)));
+        const spots = [...vines.map(v => v.points), border].map(points => stations(points, px(LEAF_STEP)));
         spots.flat().forEach(spot => { if (rng() < VINE_FLOWER_CHANCE) plant(spot, px(FLOWER_MAX)); });
 
         const leaves = [], tendrils = [];
@@ -266,9 +315,8 @@ const HedgeFlora = (function() {
             taken.push({ ...middle, radius: size });
         }));
 
-        const outline = Organic.outlinePoints(maze, px(HEDGE_BORDER));
         const foliage = FOLIAGE.map(layer => scatterFoliage(maze, outline, layer, floorDistance, rng));
-        return { outline, foliage, vines, leaves, tendrils, flowers };
+        return { border, corners, foliage, vines, leaves, tendrils, flowers };
     }
 
     return { grow, createFloorDistance };

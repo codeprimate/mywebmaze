@@ -29,7 +29,7 @@ Cells are convex. A path is a Bezier curve whose control points keep a minimum d
 
 ## Printing order
 
-Solid dark block, cleared paths, dark leaves, mid-green leaves, vines, ivy, flowers, then the gates: a sun at the entrance and a moon at the exit. Later layers hide earlier ones, so nothing needs clipping. Outside the frame is transparent.
+Dark leaves, mid-green leaves, vines, ivy, flowers, then the gates: a sun at the entrance and a moon at the exit. The sheet is transparent, and paths are the space left between the plants. Nothing sits behind the hedge, so vines and leaves alone must close every wall. A swaying vine with a rose on each corner is the frame.
 
 All colours live in `COLORS` in `js/woodcut.js`. A list of tints is dealt out in turn, one per plant.
 
