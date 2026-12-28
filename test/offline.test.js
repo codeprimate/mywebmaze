@@ -35,3 +35,9 @@ test('the app can be served from a subfolder', () => {
     const sources = ['index.html', 'classic.html', 'manifest.json', 'browserconfig.xml', 'sw.js', 'js/pwa-manager.js'];
     sources.forEach(file => assert.doesNotMatch(read(file), /["']\/(?!\/)[\w.]*["'/]/, file));
 });
+
+test('every app icon in the manifest is cached for offline use', () => {
+    const icons = JSON.parse(read('manifest.json')).icons.map(icon => icon.src);
+    assert.ok(icons.length > 0);
+    icons.forEach(file => assert.ok(cached.includes(file), file));
+});

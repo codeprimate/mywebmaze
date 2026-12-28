@@ -38,7 +38,10 @@ const STATIC_ASSETS = [
   'assets/fonts/myalchemy-roman.woff2',
   'assets/fonts/myalchemy-italic.woff2',
   'assets/fonts/OFL-Myalchemy-Roman.txt',
-  'assets/images/screenshot.png',
+  'assets/images/app-icon/icon-192.png',
+  'assets/images/app-icon/icon-512.png',
+  'assets/images/app-icon/icon-maskable-512.png',
+  'assets/images/app-icon/apple-touch-icon.png',
   'assets/images/mode-classic.svg',
   'assets/images/mode-hedge.svg',
   'assets/images/bee.svg',
@@ -181,8 +184,8 @@ self.addEventListener('push', (event) => {
   
   const options = {
     body: event.data ? event.data.text() : 'New maze available!',
-    icon: 'assets/favicon.ico',
-    badge: 'assets/favicon.ico',
+    icon: 'assets/images/app-icon/icon-192.png',
+    badge: 'assets/images/app-icon/icon-192.png',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),

@@ -4,7 +4,7 @@ My Web Maze generates perfect mazes with a hand-drawn aesthetic. Users can custo
 
 **Try it online: [https://codeprimate.github.io/mywebmaze](https://codeprimate.github.io/mywebmaze)**
 
-![Maze Generator Screenshot](assets/images/screenshot.png)
+![A hedge maze drawn like a woodcut, with a bee partway along a trail of blue flowers](assets/images/screenshot.webp)
 
 ## Features
 

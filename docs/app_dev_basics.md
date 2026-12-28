@@ -570,7 +570,8 @@ mywebmaze/
 │   │   ├── NanumPenScript-Regular.ttf  # Hand-drawn style font
 │   │   └── OFL.txt          # Font license
 │   └── images/              # Image assets
-│       └── screenshot.png   # Application screenshot
+│       ├── app-icon/        # Home screen icons. icon.svg is the master drawing
+│       └── screenshot.webp  # README picture
 ├── css/                     # Styling
 │   └── maze.css             # Main stylesheet
 ├── docs/                    # Documentation
