@@ -561,7 +561,8 @@ The project follows a simple, organized directory structure designed for direct 
 
 ```
 mywebmaze/
-├── index.html               # Main application HTML
+├── index.html               # Hedge mazes, the front page (see 08_hedge_maze_.md)
+├── classic.html             # Classic mazes, described in this document
 ├── README.md                # Project documentation
 ├── assets/                  # Static resources
 │   ├── favicon.ico          # Site favicon
@@ -595,4 +596,4 @@ This structure follows web standard practices with clean separation of concerns:
 - Styling in `css/`
 - Documentation in `docs/`
 
-All files are directly referenced from index.html without a bundler, making development straightforward. 
+All files are directly referenced from index.html and classic.html without a bundler, making development straightforward. 

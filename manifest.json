@@ -4,8 +4,8 @@
   "description": "Interactive maze generator with customizable size and downloadable options",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4285F4",
+  "background_color": "#eee4ce",
+  "theme_color": "#eee4ce",
   "orientation": "portrait-primary",
   "icons": [
     {

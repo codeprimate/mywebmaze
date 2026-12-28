@@ -6,7 +6,7 @@ const CACHE_NAME = 'maze-gen-v1.3.1';
 const STATIC_ASSETS = [
   './',
   'index.html',
-  'organic.html',
+  'classic.html',
   'css/maze.css',
   'css/organic.css',
   'js/maze-core.js',

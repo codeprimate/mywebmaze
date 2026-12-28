@@ -1,6 +1,6 @@
 /**
  * RunTracker - times one attempt at a maze and prints its result.
- * Expects the markup of organic.html. Depends on MazeScore.
+ * Expects the markup of index.html. Depends on MazeScore.
  */
 const RunTracker = (() => {
     const TICK_MS = 1000;
