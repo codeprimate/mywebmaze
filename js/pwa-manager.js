@@ -67,9 +67,11 @@ class PWAManager {
     setupUpdateHandler(registration) {
         registration.addEventListener('updatefound', () => {
             const newWorker = registration.installing;
+            // A first install is no update
+            const isUpdate = Boolean(navigator.serviceWorker.controller);
             newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    // New content is available, automatically refresh
+                // Reloading before the new worker has taken over can leave it waiting
+                if (newWorker.state === 'activated' && isUpdate) {
                     console.log('New version detected, refreshing page...');
                     window.location.reload();
                 }
