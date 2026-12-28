@@ -45,15 +45,26 @@ The player is a bee, and the buds it passes open into blue flowers. Blue means t
 - **Layers.** The art, the blooms and the bee are composited apart (`will-change`). Without this, Safari redraws every leaf in each frame.
 - **Reduced motion.** With that setting on, flowers open and the bee moves at once, without animation.
 
+## The page
+
+The page is one sheet of paper, and the maze is a woodcut printed on it. The look follows the myalchemy project: ink on paper, and one red ink that marks what is chosen. `css/organic.css` stands alone, without `maze.css`.
+
+- **The frame** is an Oxford frame: a thick rule, a thin rule and an ornament in each corner.
+- **A new maze** is printed in place. A curtain of blank paper sweeps over the old print, the page builds the next one behind it, and the curtain sweeps off. It moves by `transform` alone, so the maze is never repainted.
+- **Room.** The header and footer have fixed heights. The maze takes all the rest, and nothing can move or resize it.
+- **Controls** are woodcut icons over words (`assets/images/icons/`). Nothing is underlined or boxed. A chosen item is red, upright and in full colour, and the rest are small, sloped and pale. The lantern is lit while the solution shows.
+- **Results** print in the footer. Five buds stand for the rating, and one opens for each flower earned.
+
 ## Decisions
 
 | Decision | Reason | Cost |
 |---|---|---|
 | Separate page | `PathManager` and `HardModeManager` assume rows, columns and four walls | Darkness, tilt and PDF sheets are missing here |
 | Scoring rules in `js/maze-score.js` | Both modes rate a path the same way | Each mode has its own timer display. `js/run-tracker.js` runs this one |
-| Results open over the maze | Stars are always on screen, and nothing moves | The card hides the lower part of the finished maze |
+| Results print below the maze | The finished maze stays in view, and nothing moves | Two short lines are all the room there is |
+| The page has its own style | It is a printed sheet, and the classic mode is a notebook | The two pages share scripts, but no stylesheet |
 | Rectangular outline, no rooms | Denser and more maze-like | |
-| Whole maze is visible on page load | A core rule for both modes, so home screen apps render correctly. The mode switch adds no header height, and the hedge scales to the room below the header | The timer and buttons take 164px below the maze |
+| Whole maze is visible on page load | A core rule for both modes, so home screen apps render correctly. The page is exactly as tall as the window | Controls share one line above and one to three below |
 | Mode switch is two links | Works without scripts, with the back button and in new tabs. `js/mode-switch.js` adds the seed and difficulty | Switching reloads the page, and a seed draws an unrelated maze in each mode |
 | Renderer returns a string | The page, downloads and tests share one output | Files are 1 to 2 MB |
 | Page shows the art as one image | On hard, painting took over 4 s as page elements and about 0.3 s as an image | Printed plants cannot be animated. Blooms and the bee are layers on top |

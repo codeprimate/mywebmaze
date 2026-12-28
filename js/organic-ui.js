@@ -17,20 +17,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const BLOOM_WAKE_MS = 45;        // Between flowers opening behind the bee
     const BLOOM_WAKE_LIMIT_MS = 450;
     const FOLD_MS = 200;
-    const FONT_WAIT_MS = 1500;
+    const DIGIT_WIDTH = 0.64;        // Of the widest digit in the page's font, in ems
     const SOLUTION_WIDTH = 0.42;     // Of the path's half width
     const SOLUTION_DASH = [1, 2.2];  // In line widths
+    const CURTAIN = {
+        close: { transform: ['translateX(calc(-100% - 6rem))', 'none'] },
+        open: { transform: ['none', 'translateX(calc(100% + 6rem))'] },
+        timing: { easing: 'ease-in-out', fill: 'forwards' },
+        closeMs: 320,
+        openMs: 620
+    };
     const KEY_DIRECTIONS = {
         ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
         ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
     };
-    const START_MESSAGE = 'Guide the bee to the moon. Drag it, or use the arrow keys.';
-    const READY_MESSAGE = 'Sun to moon';
-    const FINISH_MESSAGE = 'You found the way out!';
-    const UNRATED_MESSAGE = 'You found the way out! Runs that show the solution earn no stars.';
+    const START_MESSAGE = window.matchMedia('(pointer: coarse)').matches
+        ? 'Drag the bee from the sun to the moon.'
+        : 'Drag the bee from the sun to the moon, or use the arrow keys.';
+    const FINISH_MESSAGE = 'You found the way out.';
+    const UNRATED_MESSAGE = 'You found the way out, with help.';
 
     const byId = id => document.getElementById(id);
-    const board = byId('hedge-maze'), art = byId('hedge-art'), routeLayer = byId('hedge-route');
+    const board = byId('hedge-maze'), art = byId('hedge-art'), curtain = byId('hedge-curtain'), routeLayer = byId('hedge-route');
     const bloomLayer = byId('hedge-blooms'), solutionLine = byId('hedge-solution'), beeLayer = byId('hedge-bee-layer');
     const seedInput = byId('seed'), status = byId('hedge-status'), solutionBtn = byId('solutionBtn');
     const presetButtons = [...document.querySelectorAll('.preset-btn')];
@@ -43,8 +51,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let visited = new Set();     // Every cell reached in this run
     let isSolutionShown = false;
     let hasSeenSolution = false; // In this run
+    let prints = 0;              // Asked for so far
+    let covering = null;         // Settles once the curtain hides the old print
     const prefersStillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const tracker = RunTracker.create(READY_MESSAGE);
+    const tracker = RunTracker.create();
     const bee = Bee.create(byId('hedge-bee'), prefersStillness);
 
     // --- URL state: #seed?preset=name ---------------------------------------
@@ -65,9 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function build() {
         const { seed, preset } = readHash();
-        // First, because its width decides how tall the header is
         seedInput.value = seed;
-        seedInput.style.width = `calc(${String(seed).length}ch + 1em)`;
+        seedInput.style.width = `${String(seed).length * DIGIT_WIDTH}em`;
         const sheet = measureRoom();
         maze = OrganicMaze.generate({ ...sheet, seed, spacing: OrganicMaze.fitSpacing(sheet, PRESET_SPACING[preset]) });
         board.style.setProperty('--aspect', sheet.width / sheet.height);
@@ -88,19 +97,26 @@ document.addEventListener('DOMContentLoaded', () => {
         restart();
     }
 
-    /** Tell the stylesheet how much of the screen is used above the maze. */
-    function measureHeader() {
-        const top = board.getBoundingClientRect().top + window.scrollY;
-        board.style.setProperty('--above', `${top}px`);
+    /** Size of the largest maze that fits on the sheet. */
+    function measureRoom() {
+        const { clientWidth: width, clientHeight: height } = board.parentElement;
+        return { width, height };
     }
 
-    /** Size of the largest maze that fits on the screen, as the classic mode does. */
-    function measureRoom() {
-        measureHeader();
-        board.classList.add('is-measuring');
-        const sheet = { width: board.clientWidth, height: board.clientHeight };
-        board.classList.remove('is-measuring');
-        return sheet;
+    /**
+     * Print the maze named in the URL. A curtain of paper sweeps over the old
+     * print, and then off the new one. Only the last of several quick changes prints.
+     */
+    async function print() {
+        const turn = ++prints;
+        covering ??= curtain.animate(CURTAIN.close, { ...CURTAIN.timing, duration: maze && !prefersStillness.matches ? CURTAIN.closeMs : 0 }).finished;
+        await covering;
+        if (turn !== prints) return;
+        build();
+        await art.decode().catch(() => {});
+        if (turn !== prints) return;
+        covering = null;
+        curtain.animate(CURTAIN.open, { ...CURTAIN.timing, duration: prefersStillness.matches ? 0 : CURTAIN.openMs });
     }
 
     function restart() {
@@ -109,6 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hasSeenSolution = isSolutionShown;
         tracker.reset();
         status.textContent = START_MESSAGE;
+        byId('run-rating').textContent = '';
         const trail = OrganicMaze.routePoints(maze, route);
         const beeReach = Math.min(Math.max(BEE_REACH, BEE_LIMITS[0] * maze.spacing), BEE_LIMITS[1] * maze.spacing);
         drawBlooms(trail[0]);
@@ -143,7 +160,6 @@ document.addEventListener('DOMContentLoaded', () => {
         solutionLine.setAttribute('d', isSolutionShown ? HedgeRenderer.polyline(OrganicMaze.routePoints(maze, maze.solution)) : '');
         solutionLine.setAttribute('stroke-width', width);
         solutionLine.setAttribute('stroke-dasharray', SOLUTION_DASH.map(length => length * width).join(' '));
-        solutionBtn.textContent = isSolutionShown ? 'Hide solution' : 'Show solution';
         solutionBtn.setAttribute('aria-pressed', isSolutionShown);
     }
 
@@ -159,8 +175,9 @@ document.addEventListener('DOMContentLoaded', () => {
         drawBlooms(start);
         bee.follow(OrganicMaze.routePoints(maze, route));
         if (!isFinished()) return;
-        const stars = tracker.finish(visited.size, maze.solution.length, !hasSeenSolution);
-        status.textContent = hasSeenSolution ? UNRATED_MESSAGE : `${FINISH_MESSAGE} ${stars} of 5 stars.`;
+        const flowers = tracker.finish(visited.size, maze.solution.length, !hasSeenSolution);
+        status.textContent = hasSeenSolution ? UNRATED_MESSAGE : FINISH_MESSAGE;
+        byId('run-rating').textContent = hasSeenSolution ? '' : `${flowers} of 5 flowers.`;
     }
 
     /** Extend the route to a cell, or rewind to it when already visited. */
@@ -231,17 +248,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     board.addEventListener('pointermove', event => { if (event.buttons) dragTo(event); });
     document.addEventListener('keydown', handleKey);
-    window.addEventListener('hashchange', build);
-    // Also runs when the web font arrives and changes the header's height
-    new ResizeObserver(measureHeader).observe(document.querySelector('header'));
+    window.addEventListener('hashchange', print);
 
-    ['generateBtn', 'newMazeBtn'].forEach(id => byId(id).addEventListener('click', () =>
-        go(Math.floor(Math.random() * MAX_SEED), readHash().preset)));
-    ['resetPathBtn', 'tryAgainBtn'].forEach(id => byId(id).addEventListener('click', restart));
+    byId('newMazeBtn').addEventListener('click', () => go(Math.floor(Math.random() * MAX_SEED), readHash().preset));
+    byId('resetPathBtn').addEventListener('click', restart);
+    const fitNumber = () => { seedInput.style.width = `${Math.max(1, seedInput.value.length) * DIGIT_WIDTH}em`; };
+    seedInput.addEventListener('input', fitNumber);
     seedInput.addEventListener('change', () => {
         const seed = parseInt(seedInput.value, 10);
         if (seed >= 0) go(seed, readHash().preset);
-        else seedInput.value = maze.seed;
+        else { seedInput.value = maze.seed; fitNumber(); }
     });
     presetButtons.forEach(b => b.addEventListener('click', () => go(maze.seed, b.dataset.preset)));
     solutionBtn.addEventListener('click', () => {
@@ -254,12 +270,12 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('downloadPngBtn').addEventListener('click', savePng);
 
     byId('hedge-drawings').innerHTML = HedgeRenderer.bloomSymbols();
+    document.querySelectorAll('.award').forEach((flower, i) => {
+        flower.innerHTML = `<g class="award-bud">${Woodcut.BUD}</g><g class="award-bloom">${Woodcut.BLOOMS[i % Woodcut.BLOOMS.length]}</g>`;
+    });
 
     // Pin a random first maze to the URL so that reload and sharing keep it
     const { seed, preset } = readHash();
     window.history.replaceState(null, '', `#${seed}?preset=${preset}`);
-    seedInput.value = seed;
-    // The font sets the header's height, and so the size of the maze. A seed must not vary with its timing
-    const fontLoaded = document.fonts.load(getComputedStyle(seedInput).font).catch(() => {});
-    Promise.race([fontLoaded, new Promise(done => setTimeout(done, FONT_WAIT_MS))]).then(build);
+    print();
 });

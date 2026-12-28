@@ -1,21 +1,21 @@
 /**
- * RunTracker - times one attempt at a maze and shows its star rating.
- * Expects the tracker markup of organic.html. Depends on MazeScore.
+ * RunTracker - times one attempt at a maze and prints its result.
+ * Expects the markup of organic.html. Depends on MazeScore.
  */
 const RunTracker = (() => {
     const TICK_MS = 1000;
-    const STAR_DELAY_MS = 150;
+    const FLOWER_DELAY_MS = 170;
 
-    function create(readyMessage) {
+    function create() {
         const byId = id => document.getElementById(id);
-        const tracker = byId('maze-activity-tracker'), status = byId('maze-status'), timer = byId('maze-timer');
-        const stars = [...document.querySelectorAll('.star')];
-        let startedAt = null, ticking = null, starDelays = [];
+        const run = byId('run'), timer = byId('run-timer');
+        const flowers = [...document.querySelectorAll('.award')];
+        let startedAt = null, ticking = null, delays = [];
 
         function stopClocks() {
             clearInterval(ticking);
-            starDelays.forEach(clearTimeout);
-            starDelays = [];
+            delays.forEach(clearTimeout);
+            delays = [];
         }
 
         const showTime = () => { timer.textContent = MazeScore.formatTime(Date.now() - startedAt); };
@@ -24,16 +24,14 @@ const RunTracker = (() => {
             stopClocks();
             startedAt = null;
             timer.textContent = MazeScore.formatTime(0);
-            status.textContent = readyMessage;
-            stars.forEach(star => star.classList.remove('filled'));
-            tracker.classList.remove('completed');
+            flowers.forEach(flower => flower.classList.remove('is-open'));
+            run.classList.remove('is-finished', 'is-unrated');
         }
 
         /** Start the clock. Does nothing while it is already running. */
         function start() {
             if (startedAt !== null) return;
             startedAt = Date.now();
-            status.textContent = 'Solving...';
             ticking = setInterval(showTime, TICK_MS);
         }
 
@@ -41,20 +39,20 @@ const RunTracker = (() => {
          * Stop the clock and show the results.
          * @param {number} visited - Different cells visited
          * @param {number} shortest - Cells in the shortest path
-         * @param {boolean} isRated - Whether this run may earn stars
-         * @returns {number} stars earned, from 0 to 5
+         * @param {boolean} isRated - Whether this run may earn flowers
+         * @returns {number} flowers earned, from 0 to 5
          */
         function finish(visited, shortest, isRated) {
-            const elapsed = Date.now() - startedAt;
+            showTime();
             stopClocks();
             const earned = isRated ? MazeScore.starsFor(visited / shortest) : 0;
-            byId('run-goal-time').textContent = `(Goal: ${MazeScore.formatTime(MazeScore.goalTime(shortest))})`;
-            byId('run-time').textContent = MazeScore.formatTime(elapsed);
-            byId('run-best-path').textContent = `(Perfect: ${shortest})`;
+            byId('run-goal').textContent = MazeScore.formatTime(MazeScore.goalTime(shortest));
             byId('run-path').textContent = visited;
-            starDelays = stars.slice(0, earned).map((star, i) =>
-                setTimeout(() => star.classList.add('filled'), i * STAR_DELAY_MS));
-            tracker.classList.add('completed');
+            byId('run-best').textContent = shortest;
+            delays = flowers.slice(0, earned).map((flower, i) =>
+                setTimeout(() => flower.classList.add('is-open'), i * FLOWER_DELAY_MS));
+            run.classList.add('is-finished');
+            run.classList.toggle('is-unrated', !isRated);
             return earned;
         }
 

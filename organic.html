@@ -4,94 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Woodcut hedge mazes with curving paths, ivy and roses">
+    <meta name="theme-color" content="#eee4ce">
     <title>My Web Maze: Hedge Maze</title>
     <link rel="icon" href="assets/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="css/maze.css">
+    <link rel="preload" href="assets/fonts/myalchemy-roman.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/organic.css">
 </head>
 <body>
-    <header>
-        <div class="content-wrapper">
-            <div class="seed-input">
-                <label class="seed-label" for="seed">Hedge Maze #</label>
-                <input type="number" id="seed" min="0" step="1">
-                <button id="generateBtn" title="New maze" aria-label="New maze">
-                    <svg class="reload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-                    </svg>
-                </button>
+    <div id="page" class="page">
+        <div class="frame" aria-hidden="true"><img src="assets/images/corner.svg" alt=""><img src="assets/images/corner.svg" alt=""><img src="assets/images/corner.svg" alt=""><img src="assets/images/corner.svg" alt=""></div>
+        <header class="masthead">
+            <nav class="mode-switch choices" aria-label="Maze style">
+                <a class="control" href="index.html"><img src="assets/images/icons/classic.svg" alt=""><span>Classic</span></a>
+                <a class="control" href="organic.html" aria-current="page"><img src="assets/images/icons/hedge.svg" alt=""><span>Hedge</span></a>
+            </nav>
+            <h1 class="title"><label for="seed">Hedge Maze No.</label><input type="number" id="seed" min="0" step="1" inputmode="numeric"><label for="seed" class="quill" title="Write a number"><img src="assets/images/icons/number.svg" alt=""></label></h1>
+            <div class="choices" role="group" aria-label="Difficulty">
+                <button class="control preset-btn" data-preset="easy"><img src="assets/images/icons/easy.svg" alt=""><span>Easy</span></button>
+                <button class="control preset-btn" data-preset="medium"><img src="assets/images/icons/medium.svg" alt=""><span>Medium</span></button>
+                <button class="control preset-btn" data-preset="hard"><img src="assets/images/icons/hard.svg" alt=""><span>Hard</span></button>
             </div>
-            <div class="maze-options">
-                <nav class="mode-switch" aria-label="Maze style">
-                    <a href="index.html" title="Classic mazes"><img src="assets/images/mode-classic.svg" alt="" width="26" height="26"><span>Classic</span></a>
-                    <a href="organic.html" aria-current="page" title="Hedge mazes"><img src="assets/images/mode-hedge.svg" alt="" width="26" height="26"><span>Hedge</span></a>
-                </nav>
-                <div class="preset-buttons">
-                    <button class="preset-btn" data-preset="easy">Easy</button>
-                    <button class="preset-btn" data-preset="medium">Medium</button>
-                    <button class="preset-btn" data-preset="hard">Hard</button>
-                </div>
+        </header>
+        <main class="plate">
+            <div id="hedge-maze" class="hedge-maze">
+                <img id="hedge-art" class="hedge-art" alt="Hedge maze, with a sun at the entrance and a moon at the exit" draggable="false">
+                <svg id="hedge-route" class="hedge-route" aria-hidden="true"><defs id="hedge-drawings"></defs><g id="hedge-blooms"></g><path id="hedge-solution" class="hedge-solution" fill="none"></path></svg>
+                <svg id="hedge-bee-layer" class="hedge-bee-layer" aria-hidden="true">
+                    <defs>
+                        <!-- The left wings of the drawing, and all but both pairs -->
+                        <clipPath id="bee-wing-shape"><path d="M-10 95H306L561 345L576 555L456 735L-10 780Z"/></clipPath>
+                        <clipPath id="bee-body-shape"><path d="M0 0H1320V95H1014L759 345L744 555L864 735L1320 780V1086H0V780L456 735L576 555L561 345L306 95H0Z"/></clipPath>
+                    </defs>
+                    <g id="hedge-bee"><g class="bee-body">
+                        <g transform="scale(0.1515) translate(-660 -555)">
+                            <g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g>
+                            <g transform="translate(1320 0) scale(-1 1)"><g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g></g>
+                            <image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-body-shape)"/>
+                        </g>
+                    </g></g>
+                </svg>
+                <div class="curtain-clip"><div id="hedge-curtain" class="curtain"></div></div>
             </div>
-        </div>
-    </header>
-    <main>
-        <section id="hedge-maze" class="hedge-maze">
-            <img id="hedge-art" alt="Hedge maze, with a sun at the entrance and a moon at the exit" draggable="false">
-            <svg id="hedge-route" aria-hidden="true"><defs id="hedge-drawings"></defs><g id="hedge-blooms"></g><path id="hedge-solution" fill="none"></path></svg>
-            <svg id="hedge-bee-layer" aria-hidden="true">
-                <defs>
-                    <!-- The left wings of the drawing, and all but both pairs -->
-                    <clipPath id="bee-wing-shape"><path d="M-10 95H306L561 345L576 555L456 735L-10 780Z"/></clipPath>
-                    <clipPath id="bee-body-shape"><path d="M0 0H1320V95H1014L759 345L744 555L864 735L1320 780V1086H0V780L456 735L576 555L561 345L306 95H0Z"/></clipPath>
-                </defs>
-                <g id="hedge-bee"><g class="bee-body">
-                    <g transform="scale(0.1515) translate(-660 -555)">
-                        <g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g>
-                        <g transform="translate(1320 0) scale(-1 1)"><g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g></g>
-                        <image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-body-shape)"/>
-                    </g>
-                </g></g>
-            </svg>
-        </section>
-        <div class="tracker-slot">
-            <div id="maze-activity-tracker">
-                <div class="solving-view">
-                    <span id="maze-status"></span>
-                    <span id="maze-timer" aria-label="Time">00:00</span>
-                    <button id="resetPathBtn" title="Start over" aria-label="Start over">
-                        <svg class="reload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="results-view">
-                    <div id="maze-stats-section">
-                        <div class="star-rating" aria-hidden="true">
-                            <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
-                        </div>
-                        <div class="maze-stat">
-                            <span class="stat-label">Time:</span>
-                            <span id="maze-completion-time"><span id="run-goal-time" class="optimal-value"></span> <span id="run-time" class="actual-value"></span></span>
-                        </div>
-                        <div class="maze-stat">
-                            <span class="stat-label">Path Length:</span>
-                            <span id="maze-path-length"><span id="run-best-path" class="optimal-value"></span> <span id="run-path" class="actual-value"></span></span>
-                        </div>
-                    </div>
-                    <div class="results-actions">
-                        <button id="tryAgainBtn">Try again</button>
-                        <button id="newMazeBtn">New maze</button>
-                    </div>
-                </div>
+        </main>
+        <footer id="run" class="colophon">
+            <div class="tools">
+                <div class="control"><img src="assets/images/icons/time.svg" alt=""><span id="run-timer" class="timer" role="timer" aria-label="Time">00:00</span></div>
+                <button id="resetPathBtn" class="control"><img src="assets/images/icons/restart.svg" alt=""><span>Restart</span></button>
             </div>
-        </div>
-        <p id="hedge-status" class="hedge-status" role="status"></p>
-        <section class="controls" role="toolbar" aria-label="Maze controls">
-            <button id="solutionBtn" aria-pressed="false">Show solution</button>
-            <button id="downloadBtn">Save SVG</button>
-            <button id="downloadPngBtn">Save PNG</button>
-        </section>
-    </main>
+            <div class="notice">
+                <div class="awards" aria-hidden="true">
+                    <svg class="award" viewBox="-100 -100 200 200"></svg><svg class="award" viewBox="-100 -100 200 200"></svg><svg class="award" viewBox="-100 -100 200 200"></svg><svg class="award" viewBox="-100 -100 200 200"></svg><svg class="award" viewBox="-100 -100 200 200"></svg>
+                </div>
+                <p role="status"><span id="hedge-status"></span> <span id="run-rating" class="visually-hidden"></span></p>
+                <p class="figures">Goal <span id="run-goal"></span>. Path <span id="run-path"></span>, shortest <span id="run-best"></span>.</p>
+            </div>
+            <div class="tools">
+                <button id="solutionBtn" class="control" aria-pressed="false"><img src="assets/images/icons/solution.svg" alt=""><span>Solution</span></button>
+                <button id="downloadBtn" class="control"><img src="assets/images/icons/svg.svg" alt=""><span><span class="spare">Save </span>SVG</span></button>
+                <button id="downloadPngBtn" class="control"><img src="assets/images/icons/png.svg" alt=""><span><span class="spare">Save </span>PNG</span></button>
+                <button id="newMazeBtn" class="control"><img src="assets/images/icons/new.svg" alt=""><span>New maze</span></button>
+            </div>
+        </footer>
+    </div>
 
     <script src="js/organic-maze.js"></script>
     <script src="js/hedge-flora.js"></script>

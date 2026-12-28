@@ -16,6 +16,13 @@ test('every file the pages load is cached for offline use', () => {
     });
 });
 
+test('every file the stylesheets load is cached for offline use', () => {
+    ['css/maze.css', 'css/organic.css'].forEach(sheet => {
+        const loaded = [...read(sheet).matchAll(/url\(["']?(?!data:|#)([^"')]+)/g)].map(m => path.posix.join('css', m[1]));
+        loaded.forEach(file => assert.ok(cached.includes(file), `${sheet} loads ${file}`));
+    });
+});
+
 test('every cached file exists, since one missing file stops the install', () => {
     cached.forEach(file => assert.ok(fs.existsSync(path.join(ROOT, file)), file));
 });
