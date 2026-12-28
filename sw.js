@@ -1,5 +1,5 @@
 // Service Worker for My Web Maze - Offline Support
-const CACHE_NAME = 'maze-gen-v1.3.0';
+const CACHE_NAME = 'maze-gen-v1.3.1';
 
 // Resources to cache immediately. Paths are relative to this file, because the
 // app may be served from a subfolder, as on GitHub Pages.
