@@ -28,6 +28,7 @@ const STATIC_ASSETS = [
   'js/woodcut.js',
   'js/twine.js',
   'js/hedge-renderer.js',
+  'js/bee.js',
   'js/organic-ui.js',
   'lib/rough.js',
   'lib/jspdf.umd.min.js',
@@ -37,6 +38,7 @@ const STATIC_ASSETS = [
   'assets/images/screenshot.png',
   'assets/images/mode-classic.svg',
   'assets/images/mode-hedge.svg',
+  'assets/images/bee.svg',
   'manifest.json'
 ];
 

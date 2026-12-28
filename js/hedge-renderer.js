@@ -13,11 +13,12 @@ const HedgeRenderer = (function() {
     const { COLORS, n, at } = Cut;
     const INK = COLORS.ink;
 
-    const PLANT_UNITS = 100;
+    const PLANT_UNITS = 100; // Radius or length of every drawing in Woodcut
 
     // Lengths below are fractions of the maze's `spacing`
     const VINE = { width: 0.062, reach: 0.045, wavelength: 0.62, step: 0.078 };     // Each of two stems
     const BORDER = { width: 0.12, reach: 0.17, wavelength: 1.5, step: 0.125 };      // Each of three stems
+    const BLOOM_SIZE = 1.75;        // Of a bud. Large enough to hide it
     const VINE_TAPER = 0.4;
     const VINE_INK = 0.026;
     const BORDER_INK = 0.03;
@@ -70,9 +71,17 @@ const HedgeRenderer = (function() {
     /** Id of the drawing for the nth plant of its sort, taking tints in turn. */
     const tinted = (name, drawings, index) => `${name}-${index % drawings.length}`;
 
+    const define = (name, drawings) => drawings.map((art, i) => `<g id="${name}-${i}">${art}</g>`).join('');
+
+    /** Drawings that `bloom` needs in its document. */
+    const bloomSymbols = () => define('bloom', Cut.BLOOMS);
+
+    /** A bud in flower, to lay over the print. */
+    const bloom = (bud, index) =>
+        place(tinted('bloom', Cut.BLOOMS, index), bud.x, bud.y, bud.angle * 180 / Math.PI, bud.radius * BLOOM_SIZE);
+
     function symbols() {
-        const define = (name, drawings) => drawings.map((art, i) => `<g id="${name}-${i}">${art}</g>`).join('');
-        return Object.entries(Cut.FLOWERS).map(([kind, drawings]) => define(kind, drawings)).join('')
+        return define('bud', [Cut.BUD]) + Object.entries(Cut.FLOWERS).map(([kind, drawings]) => define(kind, drawings)).join('')
             + Cut.FOLIAGE.map((drawings, i) => define(`leaf-${i}`, drawings)).join('')
             + Object.entries(Cut.OVERLAYS).map(([kind, drawings]) => define(kind, drawings)).join('')
             + Object.entries(Cut.GATES).map(([name, art]) => `<g id="${name}">${art}</g>`).join('');
@@ -97,6 +106,7 @@ const HedgeRenderer = (function() {
             vines(maze, flora),
             border(maze, flora),
             ...flora.overlays.map((l, k) => placeLeaf(tinted(l.kind, Cut.OVERLAYS[l.kind], k), l)),
+            ...flora.buds.map(b => place('bud-0', b.x, b.y, b.angle * 180 / Math.PI + 90, b.radius)),
             ...flora.flowers.map((f, k) => place(tinted(f.kind, Cut.FLOWERS[f.kind], k), f.x, f.y, f.angle, f.radius)),
             ...flora.corners.map(c => place('rose-0', c.x, c.y, 0, c.radius)),
             gate(maze, maze.entrance, 'sun'),
@@ -106,7 +116,7 @@ const HedgeRenderer = (function() {
             + `<defs>${symbols()}</defs>${layers.join('\n')}</svg>`;
     }
 
-    return { toSvg, polyline };
+    return { toSvg, polyline, bloom, bloomSymbols, PLANT_UNITS };
 })();
 
 if (typeof module !== 'undefined') module.exports = HedgeRenderer;

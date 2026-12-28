@@ -120,3 +120,37 @@ test('the SVG is standalone, valid and repeatable', () => {
     const ids = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
     [...svg.matchAll(/href="#([^"]+)"/g)].forEach(m => assert.ok(ids.has(m[1]), m[1]));
 });
+
+test('buds bloom beside the trail, and only there', () => {
+    samples.forEach(({ maze, flora }) => {
+        const route = maze.solution;
+        const open = HedgeFlora.budsAlong(maze, flora.buds, route);
+        const trail = Organic.routePoints(maze, route);
+        const far = open.filter(b => Math.min(...trail.map(p => Organic.distance(p, b))) > maze.spacing);
+        assert.deepEqual(far, []);
+        route.slice(2).forEach((_, i) => {
+            const before = new Set(HedgeFlora.budsAlong(maze, flora.buds, route.slice(0, i + 1)));
+            const after = new Set(HedgeFlora.budsAlong(maze, flora.buds, route.slice(0, i + 2)));
+            assert.ok([...before].every(b => after.has(b)));
+        });
+        assert.ok(open.length < flora.buds.length);
+    });
+});
+
+test('flowers line the whole trail without a bare stretch', () => {
+    const NEAR = 0.45, LONGEST_GAP = 0.6; // In spacings
+    samples.forEach(({ maze, flora }) => {
+        const open = HedgeFlora.budsAlong(maze, flora.buds, maze.solution);
+        const trail = Organic.routePoints(maze, maze.solution);
+        let bare = 0;
+        trail.slice(1).forEach((p, i) => {
+            bare += Organic.distance(trail[i], p) / maze.spacing;
+            if (open.some(b => Organic.distance(b, p) < NEAR * maze.spacing)) bare = 0;
+            assert.ok(bare < LONGEST_GAP, `seed ${maze.seed} at ${p.x},${p.y}`);
+        });
+    });
+});
+
+test('buds keep off the paths', () => {
+    samples.forEach(({ flora, floorDistance }) => flora.buds.forEach(b => assert.ok(floorDistance(b).gap > 0)));
+});

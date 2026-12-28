@@ -37,7 +37,21 @@
     <main>
         <section id="hedge-maze" class="hedge-maze">
             <img id="hedge-art" alt="Hedge maze, with a sun at the entrance and a moon at the exit" draggable="false">
-            <svg id="hedge-route" aria-hidden="true"></svg>
+            <svg id="hedge-route" aria-hidden="true"><defs id="hedge-drawings"></defs><g id="hedge-blooms"></g><path id="hedge-solution" fill="none"></path></svg>
+            <svg id="hedge-bee-layer" aria-hidden="true">
+                <defs>
+                    <!-- The left wings of the drawing, and all but both pairs -->
+                    <clipPath id="bee-wing-shape"><path d="M-10 95H306L561 345L576 555L456 735L-10 780Z"/></clipPath>
+                    <clipPath id="bee-body-shape"><path d="M0 0H1320V95H1014L759 345L744 555L864 735L1320 780V1086H0V780L456 735L576 555L561 345L306 95H0Z"/></clipPath>
+                </defs>
+                <g id="hedge-bee"><g class="bee-body">
+                    <g transform="scale(0.1515) translate(-660 -555)">
+                        <g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g>
+                        <g transform="translate(1320 0) scale(-1 1)"><g class="bee-wing"><image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-wing-shape)"/></g></g>
+                        <image href="assets/images/bee.svg" width="1320" height="1086" clip-path="url(#bee-body-shape)"/>
+                    </g>
+                </g></g>
+            </svg>
         </section>
         <div class="tracker-slot">
             <div id="maze-activity-tracker">
@@ -84,6 +98,7 @@
     <script src="js/woodcut.js"></script>
     <script src="js/twine.js"></script>
     <script src="js/hedge-renderer.js"></script>
+    <script src="js/bee.js"></script>
     <script src="js/mode-switch.js"></script>
     <script src="js/maze-score.js"></script>
     <script src="js/run-tracker.js"></script>

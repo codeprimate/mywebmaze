@@ -25,11 +25,65 @@
   height: 100%;
 }
 
-/* A separate layer, so drawing a route never repaints the plants */
-#hedge-route {
+/* Separate layers, so that motion never repaints the plants. Safari needs telling */
+#hedge-art,
+#hedge-route,
+#hedge-bee-layer {
+  will-change: transform;
+}
+
+#hedge-route,
+#hedge-bee-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Buds opening along the player's trail */
+.bloom {
+  animation: bloom 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+
+@keyframes bloom {
+  from { transform: rotate(-70deg) scale(0); }
+}
+
+#hedge-solution {
+  stroke: #b3261e;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The player: hovers while resting, and beats its wings hard in flight */
+.bee-body {
+  animation: hover 2.4s ease-in-out infinite alternate;
+}
+
+/* Wings turn about their roots, in the units of the drawing */
+.bee-wing {
+  transform-origin: 576px 400px;
+  animation: beat 0.5s ease-in-out infinite alternate;
+}
+
+.is-flying .bee-wing {
+  animation-duration: 0.06s;
+}
+
+@keyframes hover {
+  from { transform: translateY(5px) rotate(-3deg); }
+  to { transform: translateY(-5px) rotate(3deg); }
+}
+
+@keyframes beat {
+  to { transform: scaleX(0.72); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bloom,
+  .bee-body,
+  .bee-wing {
+    animation: none;
+  }
 }
 
 /* Holds the timer's place. Results grow up from here, over the maze, so that

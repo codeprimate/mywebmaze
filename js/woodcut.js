@@ -18,11 +18,13 @@ const Woodcut = (function() {
         pollen: '#e2b045',
         sun: { ray: '#d98a35', glint: '#e9b94f', face: '#f1cf72' },
         moon: { night: '#3f4f78', rim: '#98a3c4', face: '#f4ead0' },
+        bud: { green: '#e4f0b2', sepal: '#7f9c58' },
+        bloom: [['#3b78cf', '#5f9be6'], ['#4f8bdc', '#7db2f0']],  // Blue marks the player's trail, so nothing else is
         flowers: {
             rose: [['#b23a42', '#cf6a66'], ['#d98c86', '#ecbcae']],
             briar: [['#e6a9a4'], ['#f3dccb'], ['#c9566a']],
             daisy: [['#f8f0dc'], ['#eac75f']],
-            lily: [['#7583ad', '#98a3c4'], ['#cf7a35', '#e09b55']],
+            lily: [['#8d6a9c', '#b196bd'], ['#cf7a35', '#e09b55']],
             holly: [['#5a7f4e', '#b5332e']]
         }
     };
@@ -181,6 +183,18 @@ const Woodcut = (function() {
     const FLOWERS = Object.fromEntries(Object.entries({ briar, rose, daisy, lily, holly })
         .map(([kind, draw]) => [kind, COLORS.flowers[kind].map(draw)]));
 
+    /** Closed bud, pointing up: folded petals held in a dark cup. */
+    const bud = shape('M0 84C-74 74 -84 -22 -34 -66C-20 -78 -10 -84 0 -98C10 -84 20 -78 34 -66C84 -22 74 74 0 84Z', COLORS.bud.green, 13)
+        + cuts(wedge(-6, -78, -26, 26, 9, 14), wedge(8, -74, 30, 10, 8, -10))
+        + shape('M0 94C-54 92 -80 62 -72 18C-54 24 -42 34 -34 50C-26 34 -14 22 0 14C14 22 26 34 34 50C42 34 54 24 72 18C80 62 54 92 0 94Z', COLORS.bud.sepal, 11);
+
+    /** The same bud in flower. */
+    const bloom = ([petal, inner]) => ring(5, 0, shape(roundPetal(98, 64), petal, 9)
+            + `<path d="${wedge(0, -30, 0, -80, 26)}" fill="${inner}"/>` + cuts(wedge(0, -24, 0, -62, 6)))
+        + `<circle r="22" fill="${COLORS.pollen}" stroke="${INK}" stroke-width="8"/>`;
+
+    const BLOOMS = COLORS.bloom.map(bloom);
+
     // --- Gate medallions: centred on 0 0, radius 100 --------------------------
 
     const circle = (r, fill, weight = OUTLINE) => shape(`M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`, fill, weight);
@@ -205,7 +219,7 @@ const Woodcut = (function() {
 
     const GATES = { sun, moon };
 
-    return { COLORS, GATES, FLOWERS, OVERLAYS, FOLIAGE, n, at, ribbon, wedge };
+    return { COLORS, GATES, FLOWERS, BUD: bud, BLOOMS, OVERLAYS, FOLIAGE, n, at, ribbon, wedge };
 })();
 
 if (typeof module !== 'undefined') module.exports = Woodcut;

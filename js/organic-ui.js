@@ -1,6 +1,6 @@
 /**
  * Hedge Maze page: builds a maze from the controls and lets the player trace it.
- * Depends on OrganicMaze, HedgeFlora, Woodcut, HedgeRenderer and RunTracker.
+ * Depends on OrganicMaze, HedgeFlora, Woodcut, HedgeRenderer, Bee and RunTracker.
  */
 document.addEventListener('DOMContentLoaded', () => {
     const PRESET_SPACING = { easy: 46, medium: 34, hard: 26 };
@@ -13,31 +13,40 @@ document.addEventListener('DOMContentLoaded', () => {
     const MAX_DRAG_HOPS = 3;     // Fast drags may skip cells, but not solve the maze
     const MIN_KEY_ALIGNMENT = 0.35;
     const PNG_SCALE = 2;
+    const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
     const DOWNLOAD_LIFETIME_MS = 10 * 60 * 1000;
-    const ROUTE_COLOR = '#b3261e';
-    const ROUTE_CASING = Woodcut.COLORS.cream;
-    const SOLUTION_DASH = '1 2.2';   // In line widths
+    const BEE_SIZE = 0.25;           // Half its wingspan, in spacings
+    const BLOOM_WAKE_MS = 45;        // Between flowers opening behind the bee
+    const BLOOM_WAKE_LIMIT_MS = 450;
+    const FOLD_MS = 200;
+    const SOLUTION_WIDTH = 0.42;     // Of the path's half width
+    const SOLUTION_DASH = [1, 2.2];  // In line widths
     const KEY_DIRECTIONS = {
         ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
         ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
     };
-    const START_MESSAGE = 'Find a path from the sun to the moon. Drag the red dot, or use the arrow keys.';
+    const START_MESSAGE = 'Guide the bee from the sun to the moon. Drag it, or use the arrow keys. Blue flowers open along its trail.';
     const READY_MESSAGE = 'Sun to moon';
     const FINISH_MESSAGE = 'You found the way out!';
     const UNRATED_MESSAGE = 'You found the way out! Runs that show the solution earn no stars.';
 
     const byId = id => document.getElementById(id);
     const board = byId('hedge-maze'), art = byId('hedge-art'), routeLayer = byId('hedge-route');
+    const bloomLayer = byId('hedge-blooms'), solutionLine = byId('hedge-solution'), beeLayer = byId('hedge-bee-layer');
     const seedInput = byId('seed'), status = byId('hedge-status'), solutionBtn = byId('solutionBtn');
     const presetButtons = [...document.querySelectorAll('.preset-btn')];
 
     let maze = null;
+    let flora = null;
+    const blooms = new Map();     // Open flowers on the page, by bud
     let artwork = null;          // The drawing, as an SVG file
     let route = [];              // Cell ids from the entrance to the player
     let visited = new Set();     // Every cell reached in this run
     let isSolutionShown = false;
     let hasSeenSolution = false; // In this run
+    const prefersStillness = window.matchMedia('(prefers-reduced-motion: reduce)');
     const tracker = RunTracker.create(READY_MESSAGE);
+    const bee = Bee.create(byId('hedge-bee'), prefersStillness);
 
     // --- URL state: #seed?preset=name ---------------------------------------
 
@@ -60,11 +69,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const sheet = window.innerWidth < TALL_SHEET_BELOW ? TALL_SHEET : WIDE_SHEET;
         maze = OrganicMaze.generate({ ...sheet, seed, spacing: PRESET_SPACING[preset] });
         board.style.setProperty('--aspect', sheet.width / sheet.height);
-        artwork = new Blob([HedgeRenderer.toSvg(maze, HedgeFlora.grow(maze))], { type: 'image/svg+xml' });
+        flora = HedgeFlora.grow(maze);
+        artwork = new Blob([HedgeRenderer.toSvg(maze, flora)], { type: 'image/svg+xml' });
         // One image paints many times faster than thousands of page elements
         URL.revokeObjectURL(art.src);
         art.src = URL.createObjectURL(artwork);
-        routeLayer.setAttribute('viewBox', `0 0 ${maze.width} ${maze.height}`);
+        bloomLayer.replaceChildren();
+        blooms.clear();
+        [routeLayer, beeLayer].forEach(layer => layer.setAttribute('viewBox', `0 0 ${maze.width} ${maze.height}`));
         seedInput.value = seed;
         seedInput.style.width = `calc(${String(seed).length}ch + 1em)`;
         presetButtons.forEach(b => {
@@ -88,19 +100,39 @@ document.addEventListener('DOMContentLoaded', () => {
         hasSeenSolution = isSolutionShown;
         tracker.reset();
         status.textContent = START_MESSAGE;
-        drawRoute();
+        const trail = OrganicMaze.routePoints(maze, route);
+        drawBlooms(trail[0]);
+        bee.settle(trail, maze, BEE_SIZE * maze.spacing / HedgeRenderer.PLANT_UNITS);
+        drawSolution();
     }
 
-    function drawRoute() {
-        const trail = (cells, color, width, dash = 'none') =>
-            `<path d="${HedgeRenderer.polyline(OrganicMaze.routePoints(maze, cells))}" fill="none" stroke="${color}"`
-            + ` stroke-width="${width}" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round"/>`;
-        const tip = OrganicMaze.routePoints(maze, route).at(-1);
-        const width = maze.pathRadius * 0.7;
-        const dash = SOLUTION_DASH.split(' ').map(length => length * width).join(' ');
-        routeLayer.innerHTML = (isSolutionShown ? trail(maze.solution, ROUTE_COLOR, width * 0.6, dash) : '')
-            + trail(route, ROUTE_CASING, width * 1.5) + trail(route, ROUTE_COLOR, width)
-            + `<circle cx="${tip.x}" cy="${tip.y}" r="${width}" fill="${ROUTE_COLOR}" stroke="${ROUTE_CASING}" stroke-width="2"/>`;
+    /** Open the buds beside the route in the bee's wake, and fold those it has left. */
+    function drawBlooms(start) {
+        const open = new Set(HedgeFlora.budsAlong(maze, flora.buds, route));
+        blooms.forEach((flower, bud) => {
+            if (open.has(bud)) return;
+            blooms.delete(bud);
+            if (prefersStillness.matches) flower.remove();
+            else flower.animate({ transform: 'rotate(-70deg) scale(0)' }, FOLD_MS).onfinish = () => flower.remove();
+        });
+        [...open].filter(bud => !blooms.has(bud))
+            .sort((a, b) => OrganicMaze.distance(a, start) - OrganicMaze.distance(b, start))
+            .forEach((bud, i) => {
+                const flower = document.createElementNS(SVG_NAMESPACE, 'g');
+                flower.innerHTML = HedgeRenderer.bloom(bud, flora.buds.indexOf(bud));
+                flower.classList.add('bloom');
+                flower.style.transformOrigin = `${bud.x}px ${bud.y}px`;
+                flower.style.animationDelay = `${Math.min(i * BLOOM_WAKE_MS, BLOOM_WAKE_LIMIT_MS)}ms`;
+                bloomLayer.append(flower);
+                blooms.set(bud, flower);
+            });
+    }
+
+    function drawSolution() {
+        const width = maze.pathRadius * SOLUTION_WIDTH;
+        solutionLine.setAttribute('d', isSolutionShown ? HedgeRenderer.polyline(OrganicMaze.routePoints(maze, maze.solution)) : '');
+        solutionLine.setAttribute('stroke-width', width);
+        solutionLine.setAttribute('stroke-dasharray', SOLUTION_DASH.map(length => length * width).join(' '));
         solutionBtn.textContent = isSolutionShown ? 'Hide solution' : 'Show solution';
         solutionBtn.setAttribute('aria-pressed', isSolutionShown);
     }
@@ -112,8 +144,10 @@ document.addEventListener('DOMContentLoaded', () => {
     /** Follow a list of neighbouring cells, and end the run at the exit. */
     function move(cells) {
         tracker.start();
+        const start = OrganicMaze.routePoints(maze, route).at(-1);
         cells.forEach(stepTo);
-        drawRoute();
+        drawBlooms(start);
+        bee.follow(OrganicMaze.routePoints(maze, route));
         if (!isFinished()) return;
         const stars = tracker.finish(visited.size, maze.solution.length, !hasSeenSolution);
         status.textContent = hasSeenSolution ? UNRATED_MESSAGE : `${FINISH_MESSAGE} ${stars} of 5 stars.`;
@@ -204,10 +238,12 @@ document.addEventListener('DOMContentLoaded', () => {
         isSolutionShown = !isSolutionShown;
         // Looking after the finish leaves the rating alone
         if (isSolutionShown && !isFinished()) hasSeenSolution = true;
-        drawRoute();
+        drawSolution();
     });
     byId('downloadBtn').addEventListener('click', () => save(artwork, 'svg'));
     byId('downloadPngBtn').addEventListener('click', savePng);
+
+    byId('hedge-drawings').innerHTML = HedgeRenderer.bloomSymbols();
 
     // Pin a random first maze to the URL so that reload and sharing keep it
     const { seed, preset } = readHash();

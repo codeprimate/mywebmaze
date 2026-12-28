@@ -33,6 +33,18 @@ const HedgeFlora = (function() {
     const FLOWER_MAX = 0.42;
     const FLOWER_MIN = 0.17;
     const TENDRIL_SIZE = 0.13;
+    const BUD = {
+        step: 0.27,         // Gap between buds along one side of a vine
+        radius: 0.1,
+        variation: 0.22,    // In size, as a share
+        start: 0.1,         // From the middle of a vine towards the path
+        borderStart: 0.27,  // The same, for the wider border
+        reach: 0.14,        // Buds may move this much further, to show at the edge of the hedge
+        edgeGap: 0.05,
+        apart: 0.2
+    };
+    // Buds added where a stretch of path would have none in view
+    const BUD_FILL = { step: 0.12, near: 0.38, apart: 0.16, offsets: [0.05, 0.1, 0.16, 0.24], attach: 0.28 };
 
     const MAX_TURN = Math.PI * 0.42;    // Sharper turns end the vine
     const VINE_SMOOTHING_STEPS = 5;
@@ -60,41 +72,43 @@ const HedgeFlora = (function() {
 
     /**
      * Distance lookup for path floor.
-     * @returns {Function} point -> { gap, toward }: px to the floor (negative
-     *   inside it, capped at one spacing) and the angle to the nearest floor.
+     * @returns {Function} point -> { gap, toward, floor }: px to the floor (negative
+     *   inside it, capped at one spacing), the angle to the nearest floor, and which
+     *   floor that is: { cell, to }, the track in a cell that leads to a neighbour.
+     *   `to` is null in the middle of a junction. `floor` is null when none is near.
      */
     function createFloorDistance(maze) {
         const size = maze.spacing;
         const buckets = new Map();
-        const add = (p, radius) => {
+        const add = (p, radius, cell, to) => {
             const key = `${Math.floor(p.x / size)},${Math.floor(p.y / size)}`;
             if (!buckets.has(key)) buckets.set(key, []);
-            buckets.get(key).push({ x: p.x, y: p.y, radius });
+            buckets.get(key).push({ x: p.x, y: p.y, radius, cell, to });
         };
         maze.cells.filter(c => c.isOpen).forEach(cell => {
-            cell.links.forEach(link => link.track.forEach(p => add(p, maze.pathRadius)));
-            if (!cell.isBend) add(cell.anchor, maze.hubRadius);
+            cell.links.forEach(link => link.track.forEach(p => add(p, maze.pathRadius, cell.id, link.to)));
+            if (!cell.isBend) add(cell.anchor, maze.hubRadius, cell.id, cell.links.length === 1 ? cell.links[0].to : null);
         });
         [maze.entrance, maze.exit].forEach(id => {
             const { door } = Organic.gateLink(maze, id);
             const end = Organic.gateEnd(maze, id);
             for (let t = 0; t <= 1; t += 0.1) {
-                add({ x: door.x + (end.x - door.x) * t, y: door.y + (end.y - door.y) * t }, maze.pathRadius);
+                add({ x: door.x + (end.x - door.x) * t, y: door.y + (end.y - door.y) * t }, maze.pathRadius, id, Organic.OUTSIDE);
             }
         });
 
         return point => {
-            let gap = size, toward = 0;
+            let gap = size, toward = 0, floor = null;
             const cx = Math.floor(point.x / size), cy = Math.floor(point.y / size);
             for (let bx = cx - 1; bx <= cx + 1; bx++) {
                 for (let by = cy - 1; by <= cy + 1; by++) {
                     (buckets.get(`${bx},${by}`) || []).forEach(s => {
                         const d = distance(s, point) - s.radius;
-                        if (d < gap) { gap = d; toward = angleOf(point, s); }
+                        if (d < gap) { gap = d; toward = angleOf(point, s); floor = s; }
                     });
                 }
             }
-            return { gap, toward };
+            return { gap, toward, floor };
         };
     }
 
@@ -300,8 +314,73 @@ const HedgeFlora = (function() {
     }
 
     /**
+     * Buds along both sides of the inner walls, and the inside of the border. Each one faces a stretch of path,
+     * given by `cell` and `to`, and blooms when the player's trail covers it.
+     */
+    function scatterBuds(vines, border, keepClear, maze, floorDistance, rng) {
+        const px = fraction => fraction * maze.spacing;
+        const placed = createDiscs(maze.spacing);
+        const buds = [];
+        const add = bud => { placed.add(bud); buds.push(bud); };
+        const isTaken = (point, apart) => placed.near(point).some(other => distance(other, point) < px(apart));
+        const flowersAt = (point, margin) => keepClear.some(disc => distance(disc, point) < disc.radius + margin);
+        const grow = (points, sides, offset) => stations(points, px(BUD.step)).forEach(spot => sides.forEach(side => {
+            const across = spot.angle + side * Math.PI / 2;
+            const start = along(spot, heading(across), px(offset));
+            const { gap, toward, floor } = floorDistance(start);
+            if (!floor || turnBetween(across, toward) > Math.PI / 2) return;
+            const spare = gap - px(BUD.edgeGap * (0.4 + rng() * 1.8));
+            const bud = along(start, heading(toward), Math.max(-px(BUD.start), Math.min(px(BUD.reach), spare)));
+            const radius = px(BUD.radius) * (1 + (rng() - 0.5) * 2 * BUD.variation);
+            if (isTaken(bud, BUD.apart) || flowersAt(bud, px(BUD.radius) / 2)) return;
+            add({ ...bud, radius, angle: toward + (rng() - 0.5), cell: floor.cell, to: floor.to });
+        }));
+        vines.forEach(vine => grow(vine.points, [-1, 1], BUD.start));
+        grow(border, [1], BUD.borderStart); // It runs clockwise, so its inside is on the right
+
+        const stems = createDiscs(maze.spacing);
+        [...vines.map(v => v.points), border].forEach(points => stations(points, px(BUD_FILL.step)).forEach(stems.add));
+        const isAttached = point => stems.near(point).some(stem => distance(stem, point) < px(BUD_FILL.attach))
+            || flowersAt(point, px(BUD.radius));
+        /** A place for a bud beside a point on a path, at the edge of the hedge. */
+        const findRoom = spot => {
+            for (const offset of BUD_FILL.offsets) {
+                for (const side of [-1, 1]) {
+                    const angle = spot.angle + side * Math.PI / 2;
+                    const point = along(spot, heading(angle), maze.pathRadius + px(offset));
+                    // A bud may peep out from behind a flower, but not hide under it
+                    if (floorDistance(point).gap > px(BUD.edgeGap) / 2 && isAttached(point)
+                        && !isTaken(point, BUD_FILL.apart) && !flowersAt(point, -px(BUD.radius) / 2)) {
+                        return { ...point, angle: angle + Math.PI };
+                    }
+                }
+            }
+            return null;
+        };
+        maze.cells.filter(c => c.isOpen).forEach(cell => cell.links.forEach(({ to, track }) =>
+            stations(track, px(BUD_FILL.step)).forEach(spot => {
+                const isLined = placed.near(spot).some(bud => bud.cell === cell.id && bud.to === to
+                    && distance(bud, spot) < px(BUD_FILL.near));
+                const room = isLined ? null : findRoom(spot);
+                if (room) add({ ...room, radius: px(BUD.radius), cell: cell.id, to });
+            })));
+        return buds;
+    }
+
+    /** The buds beside a route: a list of cell ids from the entrance on. */
+    function budsAlong(maze, buds, route) {
+        const covered = new Set([`${maze.entrance}>${Organic.OUTSIDE}`]);
+        route.forEach((id, i) => {
+            covered.add(`${id}>null`);
+            if (i > 0) covered.add(`${id}>${route[i - 1]}`).add(`${route[i - 1]}>${id}`);
+        });
+        if (route[route.length - 1] === maze.exit) covered.add(`${maze.exit}>${Organic.OUTSIDE}`);
+        return buds.filter(bud => covered.has(`${bud.cell}>${bud.to}`));
+    }
+
+    /**
      * @param {Object} maze - Result of OrganicMaze.generate
-     * @returns {Object} { border[], corners[], foliage[layer][], vines[], leaves[], overlays[], tendrils[], flowers[] }
+     * @returns {Object} { border[], corners[], foliage[layer][], vines[], leaves[], overlays[], tendrils[], flowers[], buds[] }
      *   Every plant has x, y and an angle; sizes are in px
      */
     function grow(maze) {
@@ -386,10 +465,11 @@ const HedgeFlora = (function() {
         const foliage = FOLIAGE.map(layer => scatterFoliage(maze, outline, layer, floorDistance, rng));
         const overlays = vines.flatMap(v => scatterOverlay(v.points, VINE_COVER, maze, floorDistance, rng))
             .concat(scatterOverlay(border, BORDER_COVER, maze, floorDistance, rng));
-        return { border, corners, foliage, vines, leaves, overlays, tendrils, flowers };
+        const buds = scatterBuds(vines, border, [...gates, ...corners, ...flowers], maze, floorDistance, rng);
+        return { border, corners, foliage, vines, leaves, overlays, tendrils, flowers, buds };
     }
 
-    return { grow, createFloorDistance };
+    return { grow, budsAlong, createFloorDistance };
 })();
 
 if (typeof module !== 'undefined') module.exports = HedgeFlora;
