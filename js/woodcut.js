@@ -9,7 +9,7 @@ const Woodcut = (function() {
     const COLORS = {
         ink: '#1b1914',
         cream: '#f2e6c9',                                    // Glints, and the edge of a drawn route
-        stem: '#c39a62',
+        stem: ['#c99f66', '#a97d4a', '#dcb983'],             // One for each strand of a cord
         underLeaf: '#34543a',
         underVein: '#7f9d70',
         hedgeLeaf: ['#6f8f52', '#7f9c58', '#5f8250'],
@@ -111,6 +111,24 @@ const Woodcut = (function() {
             + `<path d="${wedge(0, -4, 0, -90, 5)}${veins.join('')}" fill="${line}"/>`;
     }
 
+    /** Heart-shaped leaf with veins that curve up from its base. */
+    const heartLeaf = fill => shape('M0 0C-14 12 -47 6 -45 -30C-43 -62 -14 -74 0 -100C14 -74 43 -62 45 -30C47 6 14 12 0 0Z', fill)
+        + cuts(wedge(0, -2, 0, -86, 5.5), ...[-1, 1].flatMap(s => [
+            wedge(0, -8, s * 32, -40, 4.2, s * 5), wedge(0, -34, s * 20, -62, 3.6, s * 3)]));
+
+    /** Three leaflets on a stalk. */
+    const sprig = ([side, middle]) => `<path d="M0 0Q3 -22 0 -42" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`
+        + [[-62, -14, 0.58, side], [58, -20, 0.55, side], [0, -38, 0.62, middle]].map(([turn, y, size, fill]) =>
+            `<g transform="translate(0 ${y})rotate(${turn})scale(${size})">${hedgeLeaf(fill, INK)}</g>`).join('');
+
+    // Leaves that lie across the vines. Each kind lists its tints.
+    const OVERLAYS = {
+        ivy: LEAVES,
+        oval: COLORS.hedgeLeaf.map(fill => hedgeLeaf(fill, INK)),
+        heart: [COLORS.ivy[2], COLORS.hedgeLeaf[1], COLORS.ivy[0]].map(heartLeaf),
+        sprig: [[COLORS.hedgeLeaf[2], COLORS.hedgeLeaf[1]], [COLORS.hedgeLeaf[0], COLORS.ivy[1]]].map(sprig)
+    };
+
     // Back to front, matching HedgeFlora's foliage layers. Each layer lists its tints.
     const FOLIAGE = [
         [hedgeLeaf(COLORS.underLeaf, COLORS.underVein)],
@@ -187,7 +205,7 @@ const Woodcut = (function() {
 
     const GATES = { sun, moon };
 
-    return { COLORS, GATES, FLOWERS, LEAVES, FOLIAGE, n, at, ribbon };
+    return { COLORS, GATES, FLOWERS, OVERLAYS, FOLIAGE, n, at, ribbon, wedge };
 })();
 
 if (typeof module !== 'undefined') module.exports = Woodcut;

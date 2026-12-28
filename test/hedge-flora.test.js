@@ -27,7 +27,7 @@ test('flowers and leaves leave the paths readable', () => {
         const limit = -LEAN * maze.spacing - EPSILON;
         flora.flowers.forEach(f => assert.ok(floorDistance(f).gap - f.radius >= limit));
         assert.ok(flora.leaves.length > flora.flowers.length);
-        [...flora.leaves, ...flora.foliage.flat()].forEach(leaf => {
+        [...flora.leaves, ...flora.overlays, ...flora.foliage.flat()].forEach(leaf => {
             const middle = Organic.along(leaf, { x: Math.cos(leaf.angle), y: Math.sin(leaf.angle) }, leaf.length / 2);
             assert.ok(floorDistance(middle).gap > 0);
         });
@@ -59,7 +59,8 @@ test('a vine closes every wall', () => {
         const { vertices, edges } = maze.walls;
         edges.forEach(({ a, b }) => {
             const middle = Organic.midpoint(vertices[a], vertices[b]);
-            const gap = Math.min(...flora.vines.flatMap(v => v.points.slice(1).map((p, i) => toSegment(middle, v.points[i], p))));
+            const gap = Math.min(...[...flora.vines.map(v => v.points), flora.border]
+                .flatMap(points => points.slice(1).map((p, i) => toSegment(middle, points[i], p))));
             assert.ok(gap < VINE_BOW * maze.spacing, `seed ${maze.seed}: ${gap / maze.spacing} at ${middle.x},${middle.y}`);
         });
     });
@@ -67,7 +68,7 @@ test('a vine closes every wall', () => {
 
 test('plants stay on the sheet and are never cut off', () => {
     samples.forEach(({ maze, flora }) => {
-        const tips = [...flora.leaves, ...flora.foliage.flat()].map(l =>
+        const tips = [...flora.leaves, ...flora.overlays, ...flora.foliage.flat()].map(l =>
             ({ ...Organic.along(l, { x: Math.cos(l.angle), y: Math.sin(l.angle) }, l.length * 0.95), radius: 0 }));
         [...tips, ...flora.flowers, ...flora.corners].forEach(p => {
             assert.ok(Math.min(p.x, p.y, maze.width - p.x, maze.height - p.y) >= p.radius - EPSILON);
@@ -82,21 +83,27 @@ test('the hedge is layered with leaves, back to front', () => {
     });
 });
 
-test('a leafy vine frames the maze in place of ruled lines', () => {
-    samples.forEach(({ maze, flora }) => {
+test('a closed vine frames the maze, just outside its outer cells', () => {
+    samples.forEach(({ maze, flora: { border } }) => {
         const [topLeft, , bottomRight] = Organic.outlinePoints(maze);
-        assert.deepEqual(flora.border[0], flora.border[flora.border.length - 1]);
-        flora.border.forEach(p => assert.ok(
-            p.x < topLeft.x || p.x > bottomRight.x || p.y < topLeft.y || p.y > bottomRight.y));
-        assert.doesNotMatch(HedgeRenderer.toSvg(maze, flora), /<rect/);
+        assert.deepEqual(border[0], border[border.length - 1]);
+        border.forEach(p => {
+            const outside = Math.max(topLeft.x - p.x, p.x - bottomRight.x, topLeft.y - p.y, p.y - bottomRight.y);
+            assert.ok(outside > 0 && outside < 0.3 * maze.spacing);
+        });
     });
+});
+
+test('leaves of every kind lie across the vines', () => {
+    samples.forEach(({ flora: { overlays } }) =>
+        assert.deepEqual([...new Set(overlays.map(l => l.kind))].sort(), Object.keys(Woodcut.OVERLAYS).sort()));
 });
 
 test('the sheet is transparent: only stems are printed besides the plants', () => {
     const svg = HedgeRenderer.toSvg(samples[0].maze, samples[0].flora);
     const marks = svg.slice(svg.indexOf('</defs>'));
-    const fills = [...marks.matchAll(/(?:fill|stroke)="([^"]+)"/g)].map(m => m[1]);
-    assert.deepEqual(fills, [Woodcut.COLORS.ink, Woodcut.COLORS.stem]);
+    const fills = new Set([...marks.matchAll(/(?:fill|stroke)="([^"]+)"/g)].map(m => m[1]));
+    assert.deepEqual([...fills].sort(), [Woodcut.COLORS.ink, ...Woodcut.COLORS.stem].sort());
 });
 
 test('the print uses only the palette', () => {

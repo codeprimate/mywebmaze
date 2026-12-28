@@ -29,7 +29,9 @@ Cells are convex. A path is a Bezier curve whose control points keep a minimum d
 
 ## Printing order
 
-Dark leaves, mid-green leaves, vines, ivy, flowers, then the gates: a sun at the entrance and a moon at the exit. The sheet is transparent, and paths are the space left between the plants. Nothing sits behind the hedge, so vines and leaves alone must close every wall. A swaying vine with a rose on each corner is the frame.
+Dark leaves, mid-green leaves, ivy, tendrils, vines, the border, a loose cover of mixed leaves, flowers, then the gates: a sun at the entrance and a moon at the exit. The sheet is transparent, and paths are the space left between the plants. Nothing sits behind the hedge, so vines and leaves alone must close every wall. A plait with roses on its corners is the frame.
+
+`js/twine.js` winds the stems: two for each vine, three for the border. Strands are printed flat, then again in passes. Each pass goes over one strand and ends under the next, so printing them in order makes the weave. No overlap is computed. The cover of leaves bunches and thins out along each vine, which leaves part of the winding in view.
 
 All colours live in `COLORS` in `js/woodcut.js`. A list of tints is dealt out in turn, one per plant.
 

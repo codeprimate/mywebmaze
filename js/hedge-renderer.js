@@ -9,28 +9,46 @@ const HedgeRenderer = (function() {
     const isNode = typeof module !== 'undefined';
     const Organic = isNode ? require('./organic-maze.js') : OrganicMaze;
     const Cut = isNode ? require('./woodcut.js') : Woodcut;
+    const Cord = isNode ? require('./twine.js') : Twine;
     const { COLORS, n, at } = Cut;
     const INK = COLORS.ink;
 
     const PLANT_UNITS = 100;
 
     // Lengths below are fractions of the maze's `spacing`
-    const VINE_WIDTH = 0.085;
-    const VINE_INK = 0.036;
+    const VINE = { width: 0.062, reach: 0.045, wavelength: 0.62, step: 0.078 };     // Each of two stems
+    const BORDER = { width: 0.12, reach: 0.17, wavelength: 1.5, step: 0.125 };      // Each of three stems
+    const VINE_TAPER = 0.4;
+    const VINE_INK = 0.026;
+    const BORDER_INK = 0.03;
+    const BORDER_CUTS = { every: 2, width: 0.022 };
     const TENDRIL_WIDTH = 0.045;
 
     const polyline = points => `M${points.map(p => at(p.x, p.y)).join('L')}`;
 
-    /** Pale stems with inked edges. All ink goes down first, so joints merge. */
-    function stems(maze, flora) {
+    /** Curling tendrils, printed under the stems they grow from. */
+    function curls(maze, flora) {
         const px = fraction => fraction * maze.spacing;
-        const curls = flora.tendrils.map(tendrilPoints);
-        const bands = extra => [
-            Cut.ribbon(flora.border, () => px(VINE_WIDTH) + extra),
-            ...flora.vines.map(v => Cut.ribbon(v.points, t => px(VINE_WIDTH) * (v.isLoose ? 1 - 0.45 * t : 1) + extra)),
-            ...curls.map(points => Cut.ribbon(points, t => px(TENDRIL_WIDTH) * (1 - 0.5 * t) + extra))
-        ].join('');
-        return `<path d="${bands(2 * px(VINE_INK))}" fill="${INK}"/><path d="${bands(0)}" fill="${COLORS.stem}"/>`;
+        const bands = extra => flora.tendrils.map(tendril =>
+            Cut.ribbon(tendrilPoints(tendril), t => px(TENDRIL_WIDTH) * (1 - 0.5 * t) + extra)).join('');
+        return `<path d="${bands(2 * px(VINE_INK))}" fill="${INK}"/><path d="${bands(0)}" fill="${COLORS.stem[0]}"/>`;
+    }
+
+    const scaled = (style, size) => Object.fromEntries(Object.entries(style).map(([key, value]) => [key, value * size]));
+
+    /** Hedge vines: two stems twisted together. Branches come after their parents, so are printed first. */
+    function vines(maze, flora) {
+        const style = { ...scaled(VINE, maze.spacing), winding: Cord.TWIST };
+        const print = { ink: VINE_INK * maze.spacing, inkColor: INK, tints: COLORS.stem.slice(0, 2) };
+        return flora.vines.map(v => Cord.draw(Cord.wind(v.points, { ...style, taper: v.isLoose ? VINE_TAPER : 0 }), print))
+            .reverse().join('');
+    }
+
+    /** The border: three stems in a plait. */
+    function border(maze, flora) {
+        const cord = Cord.wind(flora.border, { ...scaled(BORDER, maze.spacing), winding: Cord.PLAIT });
+        const cuts = { every: BORDER_CUTS.every, width: BORDER_CUTS.width * maze.spacing };
+        return Cord.draw(cord, { ink: BORDER_INK * maze.spacing, inkColor: INK, tints: COLORS.stem, cuts });
     }
 
     function tendrilPoints({ x, y, angle, size, side }) {
@@ -56,7 +74,7 @@ const HedgeRenderer = (function() {
         const define = (name, drawings) => drawings.map((art, i) => `<g id="${name}-${i}">${art}</g>`).join('');
         return Object.entries(Cut.FLOWERS).map(([kind, drawings]) => define(kind, drawings)).join('')
             + Cut.FOLIAGE.map((drawings, i) => define(`leaf-${i}`, drawings)).join('')
-            + define('ivy', Cut.LEAVES)
+            + Object.entries(Cut.OVERLAYS).map(([kind, drawings]) => define(kind, drawings)).join('')
             + Object.entries(Cut.GATES).map(([name, art]) => `<g id="${name}">${art}</g>`).join('');
     }
 
@@ -74,8 +92,11 @@ const HedgeRenderer = (function() {
         const { width, height } = maze;
         const layers = [
             ...flora.foliage.flatMap((layer, i) => layer.map((l, k) => placeLeaf(tinted(`leaf-${i}`, Cut.FOLIAGE[i], k), l))),
-            stems(maze, flora),
             ...flora.leaves.map(l => placeLeaf(`ivy-${l.variant}`, l)),
+            curls(maze, flora),
+            vines(maze, flora),
+            border(maze, flora),
+            ...flora.overlays.map((l, k) => placeLeaf(tinted(l.kind, Cut.OVERLAYS[l.kind], k), l)),
             ...flora.flowers.map((f, k) => place(tinted(f.kind, Cut.FLOWERS[f.kind], k), f.x, f.y, f.angle, f.radius)),
             ...flora.corners.map(c => place('rose-0', c.x, c.y, 0, c.radius)),
             gate(maze, maze.entrance, 'sun'),

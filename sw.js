@@ -26,6 +26,7 @@ const STATIC_ASSETS = [
   'js/organic-maze.js',
   'js/hedge-flora.js',
   'js/woodcut.js',
+  'js/twine.js',
   'js/hedge-renderer.js',
   'js/organic-ui.js',
   'lib/rough.js',
